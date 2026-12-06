@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Megabonk Proc Map</title>
+<style>
+:root{color-scheme:dark;--bg:#1d1d1d;--panel:#292929;--raised:#383838;--line:#414141;--text:#ededed;--muted:#ababab;--accent:#ff9d56;--soft:#d4d4d4;--wire:#a5b4c2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{display:flex;align-items:baseline;gap:13px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 15px;background:#262626}
+h1,h2,h3,p{margin:0}
+h1{font-size:17px;font-weight:650}
+header p{color:var(--muted);font-size:.85rem}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1px;align-items:start;background:var(--line)}
+.picker,.main{background:var(--panel);min-width:0}
+.picker{padding:12px;position:sticky;top:0}
+.picker label{display:block;font-weight:650;margin-bottom:8px}
+#search,#routeSearch{width:100%;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:6px 8px}
+#items{display:grid;gap:1px;margin-top:9px;max-height:calc(100dvh - 125px);overflow:auto;overscroll-behavior:contain;padding:2px 5px 2px 2px}
+.pick{border:1px solid transparent;border-radius:3px;padding:3px 6px;text-align:left;display:flex;align-items:center;gap:7px;min-height:32px}
+.pick:hover,.pick[aria-current=true]{background:var(--raised)}
+.pick[aria-current=true]{border-color:#637f9d;background:#35485b;color:var(--text)}
+.icon{width:22px;height:22px;flex:none;object-fit:contain}
+.glyph{display:inline-grid;place-items:center;background:#464646;color:#dedede;border-radius:4px;font-size:14px}
+.main{padding:10px 12px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.target{display:flex;align-items:center;gap:12px}
+.target .icon{width:30px;height:30px}
+h2{font-size:18px;line-height:1.1}
+.mode{display:inline-flex;gap:2px;border:1px solid var(--line);padding:2px;border-radius:4px;flex-wrap:wrap}
+.mode button,.canvas-tools button{border:0;border-radius:3px;padding:4px 8px;min-height:26px}
+.mode button[aria-pressed=true]{background:#3c5067;color:#fff}
+.graph-header{border-top:1px solid var(--line);margin-top:8px;padding:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.graph-header h3{font-size:1.05rem}
+.graph-header p,.footer,.empty,.route-notes{color:var(--muted);font-size:.86rem}
+.graph-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#routeSearch{max-width:270px}
+#routes{display:grid;gap:9px;min-width:0}
+#routes.diagram{display:block}
+.canvas-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:32px;padding:3px 6px;background:#303030;border:1px solid #444;border-bottom:0}
+.canvas-tools button{background:#414141}
+.canvas-tools button:hover{background:#515151}
+.canvas-tools button[aria-pressed=true]{background:#3c5067}
+.canvas-tools button:disabled{opacity:.45;cursor:default}
+.node-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.node-tools output{min-width:0;padding:0 5px}
+.canvas-tools .hint{margin-inline-start:auto;color:var(--muted);font-size:.8rem}
+.canvas-tools output{min-width:44px;text-align:center;color:var(--muted)}
+.diagram-scroll{position:relative;height:clamp(350px,calc(100dvh - 335px),900px);overflow:hidden;border:1px solid #444;background-color:#252525;background-image:radial-gradient(#454545 1px,transparent 1px);touch-action:none}
+body:has(.node-view.maximized){overflow:hidden}
+.node-view.maximized{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--bg)}
+.node-view.maximized .diagram-scroll{flex:1;min-height:0}
+.node-view.maximized .canvas-tools,.node-view.maximized .connection-note{flex:none}
+.diagram-scroll[data-panning=true]{cursor:grabbing;user-select:none}
+.diagram-stage{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
+.diagram-lines{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.wire-line{fill:none;stroke:var(--wire);stroke-width:2.1}
+.wire-target{fill:none;stroke:transparent;stroke-width:9;vector-effect:non-scaling-stroke;pointer-events:visibleStroke;cursor:pointer;outline:none}
+.wire:hover .wire-line,.wire:focus-within .wire-line,.wire.active .wire-line{stroke:var(--accent);stroke-width:3}
+.overview .wire-line{opacity:.35}
+.overview .wire.traced .wire-line,.overview .wire:hover .wire-line,.overview .wire:focus-within .wire-line,.overview .wire.active .wire-line{opacity:1}
+.overview .wire.feedback .wire-line{stroke-dasharray:5 4}
+.wire.unverified .wire-line{stroke-dasharray:2 4}
+.overview .wire.outside-trace{visibility:hidden}
+.canvas-tools .show-wires{display:flex;align-items:center;gap:5px}
+.overview .wire.before .wire-line{stroke:#8abaff}
+.overview .wire.after .wire-line{stroke:#ffad7a}
+.overview .wire.before.after .wire-line{stroke:#c3a6ed}
+.overview .wire.traced:is(:hover,:focus-within,.active) .wire-line{stroke:var(--accent)}
+.overview .graph-header{margin-top:0;border-top:0}
+.overview :is(.top,#routeSearch,.footer){display:none}
+.column-label{position:absolute;top:14px;color:var(--muted);font-size:16px;font-weight:650;pointer-events:none}
+.diagram-node{position:absolute;width:164px;height:58px;border:1px solid #5c5c5c;border-radius:7px;background:#333;box-shadow:0 2px 6px #0009;color:var(--text)}
+.diagram-node.selected{border:2px solid var(--accent);box-shadow:0 0 0 1px #1b1b1b,0 3px 8px #000a}
+.node-header{display:flex;align-items:center;gap:5px;height:28px;padding:3px 7px;border-radius:5px 5px 0 0;background:#725284;font-size:12px;font-weight:650;white-space:nowrap}
+.node-header{cursor:grab;user-select:none;touch-action:none}
+.diagram-node[data-moving]{z-index:2}
+.diagram-scroll[data-moving],.diagram-scroll[data-moving] .node-header{cursor:grabbing}
+.diagram-node.editing-selected{outline:2px solid var(--accent);outline-offset:2px;opacity:1}
+.diagram-scroll[data-select-tool]:not([data-select-tool="pointer"]),.diagram-scroll[data-select-tool]:not([data-select-tool="pointer"]) .node-header{cursor:crosshair}
+.selection-outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.selection-outline>*{fill:#789bd52b;stroke:#94bafa;stroke-width:1;stroke-dasharray:5 3}
+.node-header span{overflow:hidden;text-overflow:ellipsis}
+.diagram-node.event .node-header{background:#50565a}
+.diagram-node.passive .node-header{background:#3e647e}
+.diagram-node .icon{width:19px;height:19px}
+.node-body{display:flex;align-items:center;justify-content:space-between;gap:6px;height:26px;padding:0 8px;color:#dedede;font-size:10px}
+.socket{position:absolute;top:41px;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:#b4bec9;border:1px solid #202020}
+.socket.input{left:0}
+.socket.output{left:100%}
+.diagram-node:is(button){text-align:left;padding:0}
+.diagram-node.faded{opacity:.48}
+.connection-note{padding:7px 11px;border:1px solid var(--line);border-top:0;color:var(--muted);font-size:.86rem;max-height:118px;overflow:auto;overflow-wrap:anywhere}
+.connection-note strong{color:var(--text)}
+.connection-note button{margin-left:9px}
+.connection-note p{margin-top:3px}
+.graph-detail{position:absolute;z-index:5;width:min(380px,calc(100% - 16px));max-height:min(280px,calc(100% - 16px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px 12px;border:1px solid #686868;border-radius:6px;background:#2c2c2c;box-shadow:0 5px 16px #000a;overflow-wrap:anywhere;color:var(--soft);font-size:.9rem;user-select:text}
+.graph-detail-head{display:flex;justify-content:space-between;align-items:start;gap:12px;color:var(--text)}
+.graph-detail-head button{border:0;border-radius:3px;padding:0 5px;font-size:1rem}
+.graph-detail-head button:hover{background:#4d4d4d}
+.graph-detail p,.graph-detail details{margin-top:7px}
+.graph-detail ul{margin:7px 0 0;padding-left:19px}
+.graph-detail .coefficient{color:var(--accent)}
+.route{border:1px solid var(--line);border-radius:9px;background:var(--bg);min-width:0}
+.chain{display:flex;align-items:center;gap:9px;overflow-x:auto;padding:10px;min-width:0}
+.step{display:flex;align-items:center;gap:7px;padding:6px 9px;min-height:43px;border:1px solid var(--line);border-radius:7px;flex:none;background:var(--raised);font-size:.93rem}
+.step.event{background:var(--bg);color:var(--soft);border-style:dashed}
+.step.selected{border-color:var(--accent);color:var(--accent)}
+.arrow{color:var(--accent);flex:none;font-size:1.1rem}
+.tag{font-size:.74rem;color:var(--muted);display:block;line-height:1.1}
+.route-notes{margin:0 11px 9px}
+summary{cursor:pointer}
+.route-notes ol{padding-left:22px;margin:6px 0 1px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:var(--muted)}
+.pager button{border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager[hidden]{display:none}
+.footer{border-top:1px solid var(--line);padding-top:13px}
+.footer a{color:var(--accent)}
+.empty{padding:11px}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.picker{position:static}#items{max-height:128px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.canvas-tools .hint{display:none}.diagram-scroll{height:470px}}
+</style>
+<header>
+  <h1>Megabonk Proc Map</h1>
+  <p>Pick an effect to see how its proc chains connect.</p>
+</header>
+<div class="layout">
+  <aside class="picker" aria-label="Choose an item">
+    <label for="search">Find an item or effect</label>
+    <input id="search" type="search" placeholder="Search items…">
+    <div id="items"></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div class="target" id="target"></div>
+      <div class="mode" role="group" aria-label="Chain direction">
+        <button type="button" data-mode="incoming" aria-pressed="true">What triggers it</button>
+        <button type="button" data-mode="outgoing" aria-pressed="false">What it triggers</button>
+      </div>
+    </div>
+    <section aria-labelledby="chainTitle">
+      <div class="graph-header">
+        <div>
+          <h3 id="chainTitle">Chains ending here</h3>
+          <p id="routeCount" aria-live="polite"></p>
+        </div>
+        <div class="graph-tools">
+          <div class="mode" role="group" aria-label="Visualization">
+            <button type="button" data-view="diagram" aria-pressed="true">Map</button>
+            <button type="button" data-view="chains" aria-pressed="false">Chains</button>
+            <button type="button" data-view="overview" aria-pressed="false">Overview</button>
+          </div>
+          <input id="routeSearch" type="search" aria-label="Filter chains through another item or event" placeholder="Filter by a step in the chain…">
+        </div>
+      </div>
+      <div id="routes"></div>
+      <div class="pager" id="pager" hidden>
+        <button type="button" id="previous">Previous</button>
+        <span id="pageNumber" aria-live="polite"></span>
+        <button type="button" id="next">Next</button>
+      </div>
+    </section>
+    <p class="footer">Possible routes from the game-code audit. Repeatable loops are shown without repeating a node.</p>
+  </main>
+</div>
+<script>
+const graph = {"nodes": {"Dragonfire": {"name": "Dragonfire", "description": "The field stores the resolved source hit as its damage input. Overlapping fields can aggregate. Field ticks cannot roll more on-hit items, but can kill or consume a Bush mark.", "kind": "item", "coefficient": "0", "evidence": "Firefield.Set 0x45505b; Firefield.TryPopDamage 0x41f360", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABsklEQVR4nMWXsU4DMRBErwoFCgUlFZ9AlT/IP1Hyb/BNgEQRtCfNaW4yu7ajU65YOfLZN+/W47UzXb6nac8YnXC5F0AIccx9x4dn7dcxmwDMQhzo+zm/XD3jMbeAWPEQ4oi+r7fH+Xe0LgTk/gAMIhBldsolCMHf99dFmAE+ng42AAxRs0z9JoxJAGAIgOFZtH+fpzkAwt7BWAeRCkfgi/CCCE43Q+F5QEQLCF7SFsAygdMcE/FStJqVCAZgCM2aQqzEnaniJfryCoRhMZ8zlgEsEGqq7AszEPYFZyHbJXYH7AlgawEbTYVZnEMNCRD1QVkHnOOdMBuNIwCiZQD0A8KKqxHdFnTPs6woAGfBpl73fZX2TJgrKANwkWqaUAuMM59+La+9Aqi4Bcjqe8twrhApQLMO7Algna+TM7GqNvRUQrvvFULrQI8ntJhVh9Hq3Hbl2Dk+WxYG5xrRPA31OHYZ0ULDa+2WjutEz33AXkiy1DtxlzmMHwFYLY1Le3U142wBfvRKtinALXdCezg5Mf1/UNyAum/FpSeKPyR2TCY8CnC1U4qvGvrLNg0CbB67A/wDfiV5R36yQkcAAAAASUVORK5CYII="}, "Bonker": {"name": "Big Bonk", "description": "One copy applies 20× to the original target and copies 1× of the source into the nearby branch. Neither hit rolls Dragonfire. The original hit can roll both in parallel.", "kind": "item", "coefficient": "0", "evidence": "Primary container 0x43b888; splash reuse 0x43b613", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABkklEQVR4nNWXwW3DMAxFPUGHKNBrTwUKeIas0Qk6TDfoWt2iVxcyQOH765MU3SZFDkSUWOJ/okiZWbbvZflPO7twE5bN+xOA3dnz48NgQiR7Xgbozl6f1u19fTkYiezfP9/W7evjspsHURI34ebYrDm3sYm0zzbPnkUQJfHmjAFQwCDUHASsAAwhzyD4Ga6pAhzEVfiV4bxMfAqAkw3PnHPAxDBiNq4C9N3zjjwI/M2Ebe2ZKnDDj7kQQajnlRxw6z0SxN8wWmgMUT4CtTPOARTOIjENEEGgMOeIFz2DmCpDBaGgojLFOwKrYvoi4nxQEfB2jvNtPAsQQijHqlJw9zY+DYCliUCc/WqMkbo/ALxa1VXLR8EvJgYpJSHviKPh7dogOGln7oEujpmNDhVEJOq9GVNx7GrQAbdnHH7vvpi5ins/p2odHPT2y+sBgrXuy+jQTE42FRICLeqMU3F0ohzgWs8gYsName3c2STi3Udg7rpDCH8hftqGM7yl+HAEWNu3EJdJmP2XuyYAJ9LVxZv9AHzcNna5ZTjaAAAAAElFTkSuQmCC"}, "SpicyMeatball": {"name": "Spicy Meatball", "description": "Each eligible nearby enemy receives 65% of the resolved source hit as the explosion input. No normal on-hit rolls follow.", "kind": "item", "coefficient": "0", "evidence": "Reuse 0x46739d", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABPklEQVR4nO2WzQ3CMAxGuw1Sh6gENySG4MQCjMFOjMW1yJEcuV+dOI5TcQHJ6q/ynh2nYVo/0+QN+jW8t0LoY/UIVED5moaWURIJwxHC56/rkuL9vKUAkbECDKNzBvI9DJQYInCf5xScMR3pmrPmZ/xcSgzpAQThvMvKHCGwazy8lr2A0zBKYLciOGs5/zwtvT2A6xo7egPHrDV4q4C6rkvlxqZUemIzfjN4Pl3UkGB5TzakUi1TQB20JsLv0PG8PLJEKfOagAq24BwE57DgmkAGecEoPEzAA9eq5hHozl6WXUpYcFPAC5cSXgF3x1sCrRKh8mtwbxX+AodU4Oc90CPQtQyj8OHfAfwaegVCVeiBVwUi+0FEILwde+AlgSzhEWnd/VoFkoQmYoBdcEtAFSn9KfWCPQIbESVsSIXzBSg1UVzYXoBTAAAAAElFTkSuQmCC"}, "IceCube": {"name": "Ice Cube", "description": "The damage multiplier is 0.4 per copy. The copied hit strikes the original target with zero coefficient. Freeze is a separate branch.", "kind": "item", "coefficient": "0", "evidence": "Container constructor 0x45e103; hit 0x45dea8", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABk0lEQVR4nM2Xy43DMAxEXdnWkn72mhJyC7abNJAmcvVCBgg8j4f6ODYSA0RiWjKfyJElTfNrmj5pezrNiZ0OsAQqXZzthRkO/JjnxfRKYN4CWAW+P5+LEaD8Or+A7ALYBC52uf1tTAFoPdlIR80ADBT+n9/rYgoSbQhRy0Y66qMAqBGXjVVwvsSlXf0B4UCok5o2VgDlRSEsHSmfOQj6o53TRelDiBUAg0YHvpwj0kwxAEtAf7RLASKVmnoG5KVaUWP2OIAmQCY6VwI1ZkGzF7/fDcAyqND439WYFsFVM10AmdJdEM2Y+hS0+IZKwGnp0u+ER+HGFd+CLoBsejHVEUzbZQDUQReA1i5G4ACY4uLTLyABur8DHwNw9SaA1pvPWG/1sRxNADffdXFpKd35uzKg040ZeQwAZLMpE2EKUQPINOOmbrTNluPNpkQXEl2U+FIdcbTjQLKdUXUzehRAbW9Y3RVrNnR2ZABx37M7HjoTqEB5T8iR80Hz4OBAVCPFzjiYpCAKc/bRbGrBjAY9CuAQ+wfZiI+b3lwwXgAAAABJRU5ErkJggg=="}, "LightningOrb": {"name": "Lightning Orb", "description": "The copied strike starts at 0.4× per copy before its additional lightning scaling. It cannot start another on-hit roll.", "kind": "item", "coefficient": "0", "evidence": "Reuse 0x4603e9; LightningStrike 0x46047f", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACLklEQVR4nMWWMSwEQRSG5y5ajUI0REVUEtHJRUsQlUIiGi0dDa1GglbiColKoRONRqO8jpZoRFyCCsnlGPfP+Sczc7s7e7N755KX2717+/7vvXkz+4T8FOI/zf1B/lknxCJjWw49ok9ZIETSM7GxLYf54pY8WayEQMiPTRn3TGJs7TAhlpXT+tCR3Ju68EHwP2mKR0B4Y2unYVGyHA0nKyBstFCyzBB2IXyxbVI60gHBHpeqOjgFK9tvyq42nmTtXKpv/nc7e98CExXb24R8mAAI/nz2LR/KdWWEqFeaAKczd3Ktv6z8opbF14Qta2uWFUHfrxv3jQ8hfl6kFifAztilBeHG8W3DqI62xPENYRirEAUw17urIYwlSXUQCZbdLD3FkT3F4wDQE1kBrG6HkHz1i8OwJAAYKa5aEElnSOLhorr6sKZFIUBxXJsNCGFUYGXguKUKmQAgAAiIuVsPxqwhTgCI47eE0zEdwGBhUh5M32ghUxz3LL0rntsSEACizJSZ49oVzx2AW5JVMBvOXfcQ8cRdYJ5kCM5MYawKIFzxvAAsCARDUIpBHGZef+03rR1xH4CGgHFrmZlyzzNrWJrObwfA6gW+8SjG7cas3RdRXgDWcnBJaAAwhTtRAQvCnA9cMN+5nxVAuEIUx32IeAiAgqCYM2QEjfMhAAoCwpjvAqfobBUImKLzB8CQOV5YiJx0u7YEcZNuNwA0RBbxrAAKIot4KoBGhsHB0zz7C7uq8fpOS1fBAAAAAElFTkSuQmCC"}, "Snek": {"name": "Snek", "description": "The copied hit scales at 0.5 + 0.4 per copy, stays on the original target, and ends ordinary proc rolls. Poison is applied separately.", "kind": "item", "coefficient": "0", "evidence": "Debuff 0x464e71; burst reuse 0x464ea7", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADGElEQVR4nMWXz2sTURDHEy+CePFQLzWCbXYTKtKwm1wtMTRLSispCZYUJBISFOmlUvpPeFGWhIj9c7RaNP0X/C+8Pmdm9+3Ovn1vTUyDhy/b7K/v5828mdnmxO9c7n9q5Qa37965MQCRoZVFIDKBlRi1DESmOTdpzs6MYhALg2Sac5PqZGiUhPiXaGSaSwP304DOtX9d0DEJ8Bquj4Q7Hoon73sLQxjNXf+VcKfw8lA8HakogLk7HYrKh/7NAVTHSQB3Ar9DoenGfl1sdpp0dD4O6Nz2TQHgS7engREpBMDzUpsHO3Sv1fHiVPmDpQEiCLvdSBjaR01R7HqJVNgQgWJ3LwIoHjaXAohK6XL9YWbNcwC+F5YBELN7BfHtQUF8Xy+IKzhyIC40KI+ei9LxHm08g/nc3TIVga+wesMDiQqgjTp9E5lLgEW7ZcrkSwyQWvn9x7ZwPofmIYjVrlMq5HVdo8LzJgjjJlRVGfdTXRFX/aj1NDKXkXAnQVk2ZycJEB1EKgV4kxpSLC9qTtgHAERet6BSVHMpnirS1akWIrVqNJM3YnvFVhuYD4QDzUnNNZpz8Wve7Fx4P96RTJWi31wRAMKMgnN+/LBqyo3l6ncv34JxeojNBYArJQBqw0H4HfawTqnQ/zxV5sUoEcFcPkh5BCAf5jOeUkClFkaBlRyXA9FxABTvb12fCe/6nH5XwymJqvjx3uGlmQKo+kHOqc+/8EguAEgIXgX8e8GF2VEbByvF1NE0hU2LDYvUjc15GhIAPIQ4ZCSpBXXu+C8Jwpn0KSq16QmtrEZwyTzbnWfCBsNSr2VMVQpAlhJvryVYfbHbiHv/YQO0K2oXkBbYH6qwIVlHysCCAYYqH+9rN2KiDCWEumtRGwf1OCLwt068NNXvRv4+vJ6/lc8GUL8Di2CwtmWJNaXWdT0Bw2/14jGtmqtlmAmhrqIE4dwatkV50IH0JKOlE68W3jN0AImOqKZC/QpWq8FkyqWbjNphpA4kSW56cZaZZiQbh5EWBJWHrpU16/9ilvlRkssA4Mr60lnq/8V5AVamP0Vj1zP7wMTGAAAAAElFTkSuQmCC"}, "SluttyCannon": {"name": "Slutty Cannon", "description": "The rocket uses 1 + 0.4 per copy times the source damage. Its launch sets a zero coefficient and the copied impact path uses that coefficient.", "kind": "item", "coefficient": "0", "evidence": "Launch 0x46499a; Rocket.HitEnemy 0x4f3ef8", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB8UlEQVR4nK2XTUoEMRSE+wwuXHgEF7NR8OcKAy5E8CTi0oUewKXgIdQ7eAZBZqP3EFoSrKa6UnnJOL14zMCkU1/VS9KZYRwehgVrNBU+s6j4/t5BUS2IpRxmsbPDy/Hq+i7X/dNLrhZEr1jL4QQACHxPFUFUhVUkfaq7983X7HcW5TRS1SCqfVQHLH7xdjyubs5DiN5WFOL6IOJk8efPVQZInzw5p6ZptADyADjSYldwjwJA5L6VwCTO1QOBhFDquncRWgAHwxAsnn7jlilQdCZ0AXDp5IABpI7lFB1EAeD6x66cQwehMLpjLEAa8H17Ov68rouYeyFYXNuARBhiApjEP9a50kM6iQNwLeKVrztEd4QFwEBNpbbFNGbnHqUpTADqHgNdKtFaidzjewjALntS0VOT3euLi+dtAjj3rVTUvWtBVwIYtE0q3H91ri3ghTgH+FtoGNSbigI45/qiKwAgyJP2pqJH8rYtsBATQCMVdya4FvC2dACze50KRqm4s8HFH7WgG8KlomMxeS3+FkBx+XQinIp7HzhRvTVHALMbMU92dPKYiyEcIO4OLMyAfEnZ6r+Ag3GXVywy7nvthvzvPyY1GH61s3M+I3YBCGESBFzrvdKJ7wpgF65C6NZ0V7JhKQhtjZaKLw0wA6lUMf4XFWscgZB47XUAAAAASUVORK5CYII="}, "GrandmasSecretTonic": {"name": "Grandma’s Secret Tonic", "description": "Copies 50% on a qualifying crit. Doll ticks do not crit. Verify the crit flag on the specific Joe hit before counting this as an available route.", "kind": "item", "coefficient": "0", "evidence": "Crit filter 0x45c670; delayed hit reuse 0x45c326", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABU0lEQVR4nO2XMQ7CMAxFcy1GNg7EEdgYOAgDMzsLDEjcgBGVKyAVuZKrn9+ksUNFGaj0B2jc/+y4xIQ2bMKc4i9a0lcB2iAfQQag1BoXeGTeNI9IJSC+7wDPV+B6OfcqAtFVALf1gATsD8dIDIKS+wiN4HpRVeYByFVjFOB1WnRiIJSuQSEMJkDVyANocHvfmqTGz92qk8Zr1lhJhhiYyyLMJmeWEwPg2yIQswDg1roArKaTAkggAnjMsQ8UBLdB+yAFEGXvKbkHQF/RP4C5At7yf7wF2IC1+kkA1WwAfKSnzoLJAW7rZX9Sqjn9OKUBJHiK7BUAj+ux4zgCqIVAcy9ANAtgJt7MGaA0miUBJJgfahWbwyiWnAuzE5E+yGucATBNxYORzAqRMq8F6CG4EhahscU8B9BBcDUsSvwxCbUAg2pY5DG2AgTq4pJkvUvugKn1BjwebfxicbrEAAAAAElFTkSuQmCC"}, "QuinsMask": {"name": "Quin’s Mask", "description": "Copies 50%. The outgoing hit ends. The source allowlist must match; which Doll or Joe variants pass it remains unverified.", "kind": "item", "coefficient": "0", "evidence": "Source check 0x46326e; reuse 0x46340e", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABvklEQVR4nMWXPU7EMBCFc4YUaIVc7pGQOMgegAIOwQVS7x0QTSroaahzhDRhx2Ss8fiNYzsRRHrKjy2/L2+cxOmW7qX7Kznnkmt7B12UqiF2Gd8Gi1QL0woQDD+UAMzhAJHxcrn86nTy0jAlEDV1hXcdYFYIhiqFMOPVdZXmuk+UygrRArBZV9Y8z5Hu+nsvDVICkZiHKEVdqW0cx8SYzWk/TZPf60TqAcTEkuZsYJk/v16X96/vIFcBAO8emXPUEoLNHx6fQjvDuFYAyxyVgPqQGZuz6Bq35yBSADGDGYAGRDHTNepDdy8hOBEJaUHA+iMAK2YNQaJjOWmpTzkAKEEuZm7XQqVCEMUAVszo6UCyUiiahLmYNcDb+ewlr9GYPIaGyAIMw5BASCFzHoOOqY8/v22ffQ9TgG9CC0DLMt8FsAVh1bgUQJchu9DIpYBmOdefzWsBwlpAfvkIgCGsckgIqZBIBUCyKCmB0F/QSOtWC5CURkJoABrc2qiN1QoAIXQa0kiLjfcAJBBb80K/O3IvomqIHAhKh8+tV3E1xNaTopVbmLQAwCclJ9EXLkiOkP6XKP5N6w4CaNa/A/wAt7vdZCe53fcAAAAASUVORK5CYII="}, "GloveBlood": {"name": "Blood Gloves", "description": "The gloves calculate their own hit damage and apply one Bloodmark stack per glove to the enemies they hit. Their hit has zero outgoing proc coefficient.", "kind": "item", "coefficient": "0", "evidence": "Builder 0x458970; status 0x4589cc", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABfklEQVR4nN2XMU7FQAxE9yZIlIiOhsPQ0nAObsO9uMZH+yVHo9kZrx2lQL+wFCXr2Rdnvtd/3Mb3EHEzodZWcu16KTDmbREbwfuzJK8EcE/4ffuSkQgez1yeg1hEfp4+LYARTKFnTE0HsWxeAUDBCnToKggJ8PzyIaMCwDnv47UH4DbHUABzI7V23g+ILQCKuDeKQIDYRIEG3Iz/D4CfwAE4D6jPdwoghBRA14QdgKUKLNjpAw7iEgAhdPhgB6B+CW0ANKBr4Y8B4LpgBYAhsmYkARiChR0A+gAh8H4ZQB0qCIPzAeYxxO5oXt4gSsWJ0ekqAA5CVW8BQBEuYRVAaYROCqDKiNVgo8UUFHkIwNd8iqYAuCkDIAQDKCAOroIcx5wJzwDwVNQGOFMBNC5eXwIQa934fQkAJyrnu9gB8GgvG1EBYJnvVUvm3HIr5sQuAHqiA3AIqMTsz0UGwAbl/G0Z2WTJ5stLVOBHRQRM5tYv+WjKDL4k0tg405HP/wC6O1l0Ab2A3QAAAABJRU5ErkJggg=="}, "GloveCurse": {"name": "Cursed Gloves", "description": "The glove calculates its own damage and uses a zero outgoing coefficient.", "kind": "item", "coefficient": "0", "evidence": "Builder 0x459425", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABrElEQVR4nMWWPU4DMRCF9yQgpUxDSR9xBqq0NBTcASlNxFFyiFyAihvARRaNpbHGz/Ps8cqBSE9JVp553874b1mX0/Ifkk/6npx4ddQGmWmcXgrUg5hirmYfl2uh59dzF2KklF6SZCBGIg+gBxEupZMkPXt8estGot3+WGgEoCrl5893IUhUAKCxVQTALSUCyDOTLAMw48v9S1IPIL+1AkhSTwCQY63p18NdVqQKBQAztooAjLSh6OUGgDAEa0U1o0Xr+yGrY55jsez4PwSgQRbE/h4BYNXAHG4FtgC0VoOF2AzQa4G3EUVWBAVAc7IMKwBd+2w1NAFY/1W93VD3EGas4xAgNAFFDAA3MN1J8QXsOM3T7L9dihLItmN76tmzBE29EzK8ESkAVKEJYM8VBcA2FGVsmcsYBmCPa83FAPCiUpwFtkQqa8raYFTl80QBJLmlRgBSBfeW5LVBn7urQAEwGO8CowD4my5DNUMTezEZuPEW43CS0q3YA2CTr2FO75deXFW2IEDL2AVhcW7ZJgM01Z1ApIw3A6gmEJRwqjkD6PYtBSbC2wH8mX4BaC96/tzju/QAAAAASUVORK5CYII="}, "GloveLightning": {"name": "Lightning Gloves", "description": "The glove calculates its own damage. Its hit cannot restart the item loop.", "kind": "item", "coefficient": "0", "evidence": "Builder 0x459cb0; status 0x459d0d", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABlklEQVR4nMWXsU0FMRBETQ+EUALRL4IACYkeSMkpgIiYFmiFjG7ID531x6zHs/b67oBgpftn2fO84/XtT+l1SQfFQhGbd5hwSnVEIXaLnwVv7h5zXJ7uc4Qh9opDmAHCEBOeLiPxTVkIe/qzWH5eBX4DoIg9PL00URY8AzAE3l1cnUoMIby0KoACYQAgZL2fOgeepx7AOgYIFt9kgwegdoMxawUA+Bzcvn/lGEIwAAvy7qsFgwBdCAugdswAVQYGFRHKggJ4+1xyRAF2ZYGrYBKgzIPYdBb+EkBC9ABUCSoLIAKhqe/DLADGbCVA/Pr5w70PcGltBsCCPQDM57Tj3QqwQlYQWwEKBAGwJWyPByDL0POfAaqvpQBABgBQQSgA9T2wt2CTBdszdACkDVxKEYAmC05JqljHuwBYmE8zpz0CoJ5byzoA6tl6LTrgGIBt8XjSCED67nRVqkLUVVzRWZFg2mN9pfeHJQLg/R5AcGc97oiGu57LQizYu/8EaA6QFNSn/zCARL55B+kYcQeAI3CQQuvI+AZiC4CRwCd+cAAAAABJRU5ErkJggg=="}, "GlovePoison": {"name": "Poison Gloves", "description": "The glove calculates its own damage. Its direct hit ends on-hit rolls; poison ticks use their own calculation.", "kind": "item", "coefficient": "0", "evidence": "Builder 0x45a3d0; status 0x45a42c", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABrUlEQVR4nLWXwW3DMAxFlUNvWSCndoYi9146g4FO0h16CNCluk5HSMEiFL7IT0q25cMHEtgSn75IiS7l614O0D1R++4hQUuJZSGmBYcgy8+F6vp98hATbPyfVCZXZQAOYqeNLvgegCbI7fcjFEwwDcDtXQYgz+skBEB0eXuqOr+cqhgATZy1ABpAAr4uz04Kw5JwH8BjvAZgwRFiGEDEViAaBbBbMASAEy2f7410YlYJFoC5IRApQBTYQowAqNDNyIE6CZJGTkQAUQLa7ewCyEQs6CiAhbAAzgXmgASqGZ9vQS1Dmz9RDkwBsOcAS2BWBVMcaI5jWL0oO4jCSlibAxZAg+v/3mmY3gUjVYAAuHp0xN4FqCGA7BzQY5rebiYf8LfeF36MudcjCEw+dSEDkGD4ewhA6xVBbD0jgGlQugAIEQLoQHuIYFDSmLg7xcLgyocA5CW02q06aM9sUtJuCMduAuANalMFrExNBfgq0BcGAbrteQfAteXNoI0ArrN21nc+TBpSBGj2Ngfgjqz4NKP2bQRAR/jzjNxm9IbgfZUR+zILDwRoE2p24If+AAagE4UNseTlAAAAAElFTkSuQmCC"}, "GlovePower": {"name": "Power Gloves", "description": "The glove calculates its own damage and uses a zero outgoing coefficient.", "kind": "item", "coefficient": "0", "evidence": "Builder 0x45ad02", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABfUlEQVR4nOWWMU4DMRBFfQDOABIlQqIMNYIT0NLScgZSc5QcggtQUdLBIWiNxtpZjb+/x17iXQoifcXxRv7P4/lOQvwO4S+1xqKRaBOAZCZLojyIYeZqdn7xUMiDGGZ+HS5nQxmjahCrmuMcgxgCYMutRjr/cnjN5jcFkPEIAC9WLoB9thQgdsaKAmAVlvZAZra7fcoEsaLRYymoRbJ5pgiAEPL+fnWaZI2YWBWq5mwXFqIGEPc3ScxcvtMF4GXZA0hzE4CF0XE3AMbo7etzhlCA+HFXmFsAmcNxBjpBNAHk8yiA55P7ZQC2CiIEEOGuLARTFwDm2PZBMpfFJgC4GzIABoN3SQGgHeylAAHwYmIAOm42oQKw/M+l14VKiDEANsv28inK7lQBm7L276hqPnfvZELPnQNUf0vQnAIczh67AHoWRxj23AUodknO3Fu8R9UjYGVulP14ANo0GwHQDP9PANvVzLCz838FwCLDDI/ufA8gEDUN5bUmwKr6AVPb6YeA3Zh3AAAAAElFTkSuQmCC"}, "MoldyCheese": {"name": "Moldy Cheese", "description": "The item adds poison. The poison tick calculates its own damage instead of copying the triggering hit.", "kind": "item", "coefficient": "0 (status damage)", "evidence": "Poison application 0x461b69; DebuffPoison.MyTick 0x4a8501", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABn0lEQVR4nLWXMY4CMQxFcwt6JCo6ij3BXmQbSoo9wR6Eamskir3BnoUTUEIR5JH+yGNsxyahsJCYCe/FcZxQvup/CUY1IjpejTC8lKJGr0wYfjnt6ufvtt6vH4volUkJ/Px9PwloIhmZMBwZoE9LAu9RGDKvCQBMGdCWwZLAGE+kCec/CoGWBA8aI7PCJUICCMC1WvDqg+D1dpzGrverhUQY7s3QygpBeZwPm5yANyueFXoPqbbg9DwqMBdeZK0hgHWWYPqOwEh/SkBWvSbEK16DQwDwsADSKmHeGkuw3I7IqiewaDxayqNACsyYNzFsx5cEMnAIcHBLYIa3wFhXCplmFCTSLYu0W4DDNQn+HELyPU1gbpPWXpY/bklYz1ELroBV5drsogKo/pSAV1jZJeANqClgHamehPecNx80IOs0XGy/UcHvAq37wPSC3LetWXoRvZo9CWCt5AEiu1kCHLqUzgcQgF4RjQCrAoDKRgIB2dF6wKYAzVg2EK2n94JNAa/JjAQ3BTToSLArkN1KwwSK/fdqKFQTmCSUeBsY8QC9JKn1mVSSKgAAAABJRU5ErkJggg=="}, "UnstableTransfusion": {"name": "Unstable Transfusion", "description": "Adds Bloodmark stacks with a five-second duration. Bloodmark calculates fresh damage from the player’s base damage and Damage multiplier.", "kind": "item", "coefficient": "0 (status damage)", "evidence": "Debuff application 0x468c32", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABxUlEQVR4nL2XPU4DMRBGfQBOQAESJaIjEhSIihsgUdEiRUFwhrSEY1CGO+QCXAIK7kC15LMy9tjj8Y6Dl5U+Rdm/92yPd73OrQY3cQYWeXxyuHMxJYmp4W9P1z7/JRC72wLvLJB09/xq5qPA476e8I+vz+F1vRHJJNKa6Am/W7yIXNw8+2MRuD33fd5NIIHzVhOcQhKA9xJQ4QiBT07vfXAeCjKB/6EGTHDauIAoyqnhXKA4I3rDv88XCbynQIADksOx7+dxKeDYxEzYQyCBI+vjhxCANTjOVeFGgb3h2F+FGwQCHLDlwW2QIJHSmGPDsVH4iEACv3RnXgCh1pNICY7WFx7DZgEBJ4EcngvwYTFJWOFICc4FCM4l9qkBfwHM0eIxOK8HehvyWukiYIXTaxbX4j/1ItIyDROBJjhbDVH4tdYHkRBogMd7MBl+jeVlZBIwz/NMwiwwOzr0gJJEsdv19X+TgD8Bi0ksHPzvrpjyaGNeHA6jQGz5Fh4WD1oKY1yo+KFZgFpe6V61wPhListaijDAq59RSreGG++mnVa42jRM4bUPyfFxFXO/Cl8xAUOrhUCt6EYKUzyIWuDyYVM/Vr33L7zM7PJvSK1eAAAAAElFTkSuQmCC"}, "BloodyCleaver": {"name": "Bloody Cleaver", "description": "Both direct procs and actual lifesteal can add Bloodmark. Its damage is 0.75 × player base damage × Damage multiplier × stacks. It can detonate when adding stacks makes the stored damage reach the enemy’s remaining HP, or deal the stored damage at expiry. The detonation does not carry the Doll or Joe hit.", "kind": "item", "coefficient": "0 (status damage)", "evidence": "Hit callback 0x439e80; stack damage reuse 0x4a6706", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABg0lEQVR4nMWWPU4DMRCF9w40dChSGkKVMiWpaUCR4DSJlJwBiSJ3yCU4Ah0Np6CKtGEsnjWe2OOZ/UmKJ292Z/0+v1lbadrfpqmoZarVulU1v725ixoDomr+Pr+PGgNCNX+ePERdBWAxewkaE8LUf0BcGiBJAgBDQ1iKku/hagBKCr1ArIXZFIY4H1wAfEfQ9ep1E8Y+EJ7iZGuS+e7jEMaLA8AcAN4U/mq7A0hzqGsrBjHvmoQVIExKJp/fP2cA+F2AaEcFkOayHRYQVwsIgENY09Da4gKQKZTSqLSlO8DX7DELANFzDSQH4d6GpRRqbembQAQ4vi0jAF+xXD2i18y9AMVWaNFvp0/DA1AKaAWZk3CPA9FYO5iy57M0hWgyWhEJrTCau8+BxBSCOYc47tcRADAwt/xnKMYsTXnUWQjoHwAj6qy7IJrmVsFBYCKBcuZ8LtkSNQHZew1GSsIDSLbE9A3IiWWbcmZaPb/fWLZd4WPicSaq1VsSSCCEvO+UnofrE5tWV0C3IP2VAAAAAElFTkSuQmCC"}, "SoulHarvester": {"name": "Soul Harvester", "description": "Eligible kills launch new projectiles with their own damage.", "kind": "item", "coefficient": "0.85", "evidence": "OnEnemyDied 0x465b70; coefficient 0x465bea; projectile setup 0x465e79", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABxUlEQVR4nMWVMU7DMBSGcwUuAGzsTEgwwMgBGEDiBl2RuAVdGTkGcAOmSpyEVkJCQjL93f7Wz8tzYqeJOvykDqm/zy/PbhO+m8ZmdRpa96bKlJOHbYYLVFQiGGBYHoWw/r69P0kFIgj5OtgAAf/92IT/y0m4K+0bWzhhCCSiwCIETI/8vOQldnm3CcAAAhhEMH59e49XjHF/DAEXwqgMxk/zeRJAUBkrUS1AOGUUpjIY390+bAQWIwoQzs8qYAOBy4v7zipUr16+nF6HlQCYSQLbKtiGHNKA2V6wYH4eU6DVC9qIgGnpWxLOboh/lidVZ39YP58m0/Lr6j0B7zyo2fcJjokIfzw/C7Pjw3i1q1eJoQIRiOTgz9dXUYD735PQZqzZhp1wgiGh28yTGCKQwAzAuEc4wQq3fWErUV0BlSEMcMQDq6Stggcv7gGCP2c3rVUrmNUaSyDBFUygB1Z4X+mLekDhCtTm1FdFOEPpHLxToAtuwPF57gCN81yRQAvurLp1LOtrKAHnBFLD4eqsODdpEaxawK4oU4Gd0gf3DqVmCoF0tme6dnSwCkSonut9wMqf73KBEvhkFdgH/F8P7AOuAnvLH9Do1/oKlojMAAAAAElFTkSuQmCC"}, "HolyBook": {"name": "Holy Book", "description": "Actual HP healing builds up a pulse that creates fresh damage.", "kind": "item", "coefficient": "0.5", "evidence": "Demon Blade 0x4409b0; Holy Book OnHeal and item audit", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABnUlEQVR4nK2WMU5DMQyG3xkYGJiZegPYmNsJIXECzoEEGxegJ+haDoNg5BZMlVI56EeOYye228GiL0nzfbX9QpbyuyyJKEpk9smBLy+uushKhOCAPTw+1zh8rcvrdl8jKxH61QBX+Mf6L06UcKebw7U4l0CJgk+VUGscBXOBqEQDv1nd1412T7e1vhJA9ebPdZ0Yi0q44RgH8P+ZjWVK0QhwCb4hjUugBY9KNLWHgBadxAAeKUXXA5ZEBB6R6N4AKdCBExIeATULSDskomXA3EhiKCAlIr1A6zxHtXoQjZrR2w9y3pLojuJZM3qzgHH+Sp9NAFngEpqgpylVgUgWLJCE/rxvyuH7bZqBUBYiYBKlz24B7ZVsjmKl8TTgy3X7LLNgXka0LGiNNQJTfK7uamCe1vN7pEvA+ielgTU4BbIoL7FDAasXLLDMABegYOBhD5hZ8IB5qqXE7CScCnjBSDUE8DclwCW8YAR6ISvQZcEDRo0hwGXSApDg77IFlnDtOSKglsIAd+tncK9As+kA3Kzn2fDeiKYSIqLfU+eP7ISra1hAQC0AAAAASUVORK5CYII="}, "OverpoweredLamp": {"name": "Overpowered Lamp", "description": "Each Lamp adds one pass through the on-hit list. A Dragonfire roll still sees the original Doll or Joe hit, even when Big Bonk fires during that pass.", "kind": "item", "coefficient": null, "evidence": "ItemInventory.PostDamage 0x442bf0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABUElEQVR4nN2WyxHCMAxEfaWGFEAN3OiLEqiJI31QBcOBGYNMlFnL8i+OSeCwB8bO6kUrmxh7N2ZN9TGt8F317f8CwI5aBcDS46QWiKbiz+vBqQViUwBsUmLmij5Ow2IAU54i15jxB+A4yL25YQ32BO0k2dtZgwlgaS91ITOMKS/97cmUIFj4llwY10kiiuh+CaHmj/nKjlDbeY0Lcyc4EtS0/l677HcBRHbIZDH6TUYkB4OCziEY7WUgCZEGEObYES0CrxujuDh6YlzZo8bU7o3BOCXez8+gjzy2xQCcYYmwWwyAftoQJs8vQnAcmrQYREH1GBZfvRgDFsO5KLwbqgG8SORRTBTOXs+1d7eXJXagtvBcgOCeUG7BKq+fBPAGUjtuPQGi9wL+Z/ScgeRJmPONOCsCBIl8xHQfwglEqNqnBWARpRcXAkz5mE134Bt6AdYTT2x+AS+RAAAAAElFTkSuQmCC"}, "JoesDagger": {"name": "Joe’s Dagger", "description": "Typically uses current HP against executable enemies and 2% max HP against protected enemies before later multipliers. Axe can multiply the replacement. Bananarang's batched path remains unconfirmed live.", "kind": "item", "coefficient": "Inherited", "evidence": "Weapon and execute audit", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABpUlEQVR4nK2XP0pEMRDG31UEbbQVVl5nvyCC4An2BB5A0E7s9QS2XsIjCBYWijfYxkqITOAL8yaTZOYlxUdgE+b7zZ+Et1P4nabBCkzN88PNKSRkgShv+OGi6eXBSbiZT8PX09YEMco8AWyO5gjwspvXAfSYU/aPF2dx7W5ByUhRlr21/F6AxYDxQZPZW8vvAVgMGBlQln8fDwlkTfZWgMwcKwQYJfshFYgBubkE0mCsb4EbgPf/6vo2SoPhIDUIVwsQmPoNgPvn1wSiwbRmwjWECCwBSG+f3wkGFcL5WiVWX0NpDgASAHnVRgBECIBoAD/7fQKUrRgFMJUAyJxWj/kQAJk99i3mriHkkgA8e36m9x3IgvEMZfmV16/rJVyYvh+fJ+E3LXvPl1ANIDOVkgAwvjvcpn0rRBEAwTSh/8iezkIcsrsFMigHQPaauQei2X+tGgQgs6+1y3MNm/0nM5RfM+cVIXkAmubSRDPVPtmsLWgOH8xq5RbvgXsIVQiZYQty2DXUymqdkyHXsFDSDFDTiM/yUOmj+h9hzXPcPGAE1GSK8w/LFiqcak34ewAAAABJRU5ErkJggg=="}, "CursedDoll": {"name": "Cursed Doll", "description": "The curse deals percentage damage on its own tick. Its hit never rolls a crit.", "kind": "item", "coefficient": "1.0", "evidence": "Cursed Doll Tick 0x43fc70", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADXUlEQVR4nL3Vz08TQRQH8GHLjxCKFKHSVihqlPCrRqkiaokQIBQDSKghgIL8EiQaLfIrNSCRizZywMjFiIkmxWj04gGiJlxMMCaSePDiVU/+ESbPfa+ZdbbbLqUsHl7azrb7/cybnSnrh08MS5JM9JpgQaK/3U6AWKprecWV0cYNA4DcHVUJYRR+L/QxYURc4dU1LeDrGIHbUw8jAQl1wMzY9gA2+wGlFpqOgUNiqi5k5RdpUPGCtgwvKj5OHeDhr642g1TFREQkAOQZUsWDiHv2YrjvxV4VIsPqVDAY/GNxHt77B+JCxAzHm5/LZjBQmErhSWUMPkz1wGbQT+HfF6c1AFsKg5pMBqHLrRCsde8c0L6PKeHuaUlBfFsYh/U7/SoAhm8u+QmA4cNOizGAQGUBtR7D8ZWHP+uuhUv7TXAoPYkAq7NdELrhhQmPjRAR4ZDQMyAisBMYLIb/ehOAPxuPIT3bDiNVeyh8sCxNEx5ll+gCVKceIjBs5LCZIFi4778uDVAhAgEvb1UTApdCDOfPRyyEJtwiB2Jha7FO5ppUJZ58byfr4G6jlQC/381RN/A3HC/ujliHlSZ8pa8R1sY6oSk/g26IM8SZrtz0wP02JxXeDGeE44h4OlRB34OfnxWEEK57YioXs+Tw8aNWqmBDOUEQwYNHKxh0loZrpiGHxhCBrReXo64whQq7Ii6FRz7KdQE4e4+FQauVQa+dwZC8/7EQgaF8SbBEBF9/Hvx84iKNfVmegUzTv9PSVefTBajWP1qJD2Y0BAYHWlzQ5cqkz+uPxlSIeJ4BzQ6IKOU7CKg/GF4OjyMZJptKYOmaF17P9sB8RyUMn3EQCBEbTwJiJ7Z1DuieERxRlsXgijsH5nxuWPa3USBCFofqqVaDo7qIhAFmUzjcYw8DsAs4e0Tgez6GCOxGLESiAELgDV05WgS+9zrlJSo3b4kwHICFu0G8JiKMBISXQgovhTvPBM0lFgrjIRzRXpQaE7FjgCOZwWn5D2uwNA0eXCgnBI7x3YNh9QVqhJEABXE+nxEgdN0La7PduohdA0yctSkIAcBERN+J3N0B4DKIXYgAKAijH0JNF/yncnUREZ+NBfAucEQUgKaMAqi60HtEIsT/BjCO4LVV+G4ACBFtrWPVX0ZKVw4/HJ8hAAAAAElFTkSuQmCC"}, "BushBullseye": {"name": "Bush’s Bullseye", "description": "Bullseye listens to damage independently of normal on-hit rolls. A Doll- or Joe-seeded fire field can consume the mark and fuel the explosion. Its recursion guard prevents immediate Bullseye chaining.", "kind": "passive", "coefficient": "0", "evidence": "OnEnemyDamaged 0x474ea0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAG8ElEQVR4nMVXWWxUZRT+7szcaWfoJligBWmlgEihYkVUXBEUE000SqKJ8c3EF0Pii8GgicYgRhPig0/yQqLGxCUu4QFxAQVxa1xAFFAKxcLQjtNOt1nuMtfv3PO308JIfeMmd2buv5zvO99Z/jsxyLXBAj4NcCkuJXBpwAXUiuHSXEHL2vXo2ft5cCkIBDes6EBPJBI+KIGnq4FXCuUl5z9XMHKROcvMW5X2dV7biUXw8P0Xe8K1SuB8sKnP48bKoC/NAEZ8oJHbXQ5HzazHj2dyAbYkgK358fXjRIIV112LJCHf7vppYny6EARGjQDPJxSoNorkx6PIPVQDDJeABTaQ8hRcTL6a5LjZvZl7Xy6ERK7uWA7XcXDg8M+TSWH6HKB9bKXRKu4p0pYTKHhNVEEHqEScc0ne5CPzSPDeTpUEe3MCs/ddj1TqNLI9p6aAlwlcrA/YnDvpYcnBVgoQhZt34bh52HY1YslYKP1QOo38kxaGYnlgLseilqrVT2Vq+XV/l5J54ULzlfpA+WGb8bw9iuN+N2ZeNgvJd23E7Tgcz8Hg3SMo9hcwtpZbZtHUURrsc+ENUYplVUpexrMkkitV9O/8EAShGqsZuxmWeiLVsulNLLIOYWj26xjofxzVIkzja/C370AdUeMztwMNEQxu9OGtSZRVHiGoy3uMBGdE/xcBjnBzIBuI3MgEeHsIjZuOYCiIYkYVjbB1zNr5CQYsHzX4jSG3UcgXUN2QxCy7Fhn4auedEeBh6n/apQoRVK7KSgTW0L84lLXPzffXIPHsDqTjWTTPbEXDyvfh+UU0NS0ErvkIhcYC3KcYqhoLmWV+2c4jBM/Se4d3keA27b3Idc/lpvSIylUQcL6erBvo8TkXp1sHgMuj+PWvI8ADrIAPWGe3SpbTeD3XDPraDw5x7zVVan/A03mRXhLzHJ8XCFxuGgWEmySeGA6zmESqeb9L0NWMbx/BHqjT0hu/ZL2UpJAOUzjQsWygCkjTEht/FbWkt5RVmEwgwL0cO8QuuIpA+ZIarY2psdXceGAMuI2epxia5riGSvLlFxq+JTFuRfuF9IckQWfzPu4QqaSQTVN9jk2Arze/6HTYUE4RpI4qpDlQzZ1XcOljDWpMEto24Bbnbh7PfNMNRW4JSWAQJASSh1IV/X5FAlxgmsdIoB7UcccoF8ciOi6q1XLNErrdQ3IZXwna4y5wfqyk4G1ck/U1h0YlCUuq4meM/xN0Yps5M6a8DwjD9ZQ5bRYneDdwOlPSudmWeiShcUyMBz3NFcl2j/c8W8HFUyHY62k5OyY2nUzQHgfr9qzCF/h6igIWdtOFRE6l3MA4y2EmwC00esrRkEjiCYg0KXFAyEiHS0T0YJoHjb0QCnOB360xDVvANTcwVG9kMZw+VSEEct1OBX7IG0VowY5o/CVxRG6Jr5CRFpvxVParqnRcEjbta9hkj8W9V9paSaKSnPBChC26Om1fQCDAc0mV6rpE2FaRKmnM5Ro2FeGb/BBZJbF6XU3SvAlhkeAlzpdMN5V8kCRtI+Cwr3bmRrF/Ywp31t2BL/fum/RK9i2trE2onNJAJFmF0Bl+/MwyW1mlnrTFNAmlUmoi2jGLRvLLY6qM5I8omDVOHOf+ZltPxP053JleAs/rnVAgaF/cjMRgAl3fdRsQW43/wY1zYppgklx/u9pYPFN1eUN0Odv3CUerYCl/HyvqfqmksKKi+vxlLgyz/2EkzOOJEJRotKv+hJacAAhbtuAQXFbcxfb7DYPYTENXmLhKsvHtKOyUQqYlrp5a5hVN1nUbpQTspKvN6mAOX9UfRefZlkkErIQmltDaWKeb2in5nybGi2jsRvHM0TvsgJbmwbBBkFC0m4QU4icddXFxXO397WiCMwzt3U0YK46WCRxrO6mJcx89fY89/0GSOEHwBo5dlVSjknCSaHNNRicDHRMVZEE97z5T98Ocu5LA3U753JNkvImOfl/AkdYUOtIrSeofUwUyKZUhcq5J6ukWGC8PE62D3s/n0hOeluZZVyslGVVAATnjaj74viZvxvSDEdMrAnP+tBLo9yIGMv1lBVb0zsPhRwdUbh67+IAvE/cky41Hkmop5ZWTNuWopFJWMianYzX3zKfHGZI4SxvLpeOZ88DSPhfmyM4sD7MkEjy82ha2obf3rBI4fJQlcZCL1hGUNnCL9AR5y/W1LH8sGAJS/yTE9z7M5/evBVUtYs4OOUeEtCgqHfSHnHa/UU/DwTfnGMOWZxv/avd+zJtTHxLQY0xC6RpN5OST87ubnjfyu6NKO+CCeLnriaRtVdqcpPv5BnTy/yLz9yv8vZB7D+ThHXMnWs+ZviGrfBbsosVdY7j4Nd18heutwf+aCYPzL56s1hni+w0yAAAAAElFTkSuQmCC"}, "EnergyCore": {"name": "Energy Core", "description": "Its timed orb launches with a 1.0 coefficient.", "kind": "item", "coefficient": "1.0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABwUlEQVR4nLWWMVLEMAxFwwk40x6DirtwIWa5ChVHoKBjaMPEs9r5+v5f2rCkUBPb+i+yLGlZf5blYFsvJtcPF384PQ0DkATTkf9lLYk/nr+GBQjAlAAV9eSkEw+A5/d1GJ4vDwvqq6MOcJx/eUvi4QvPlwBBrA6zIWCII0Ds6QBSqDZzIBheFEFxBIAoJaBWPBwO8YvDygrxMgLXhY/v+U/RKTp3wgoAr9BdgYRwzpNItQbC4femHNg2pwPkHK9KrQ9rxMtniBB4OOz1M5sCkT/SFKIpWRACHfF3hHDwqoDJus1PDR1uQizuDGEwsbF42dLJyRVh70RjDz5bvoqIbiThXLdFQu0BUEmJ0eRXkN6ng7gXgGtHAsCwYKiwCt56/wrAle1UCblaVRnf3T/+AHdVl4SyH7g6oCLhYJvW3Yur4lIVIgfvhhgrnvq+eRVVKZY/YgpRKd42m6ZRRZI7iAmAp5d723Hcu4NIAGp4UENGN5Dw8MITlY1ANdtxf3dvuxvnyhzg6UUNl1wz0Hh4RZDqFdixmUdrclCO6txVdz3DqTmZw1xDKkB33s4DO8RRcPfaIjaqus37/s3cgqzbR9gvKecVDyGRpywAAAAASUVORK5CYII="}, "Mirror": {"name": "Mirror", "description": "Reflects eligible incoming damage into enemies in a cone. The reflected hit starts with its crit flag cleared.", "kind": "item", "coefficient": "1.0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABQUlEQVR4nMXXyw3CMAwG4KzBGDAHBxbgwoEFEEzAgQ24IbELF5CAETiCOLJAkSO5slOnit2kQbIEtOr/JXX6cI3bu9IFn+g2wwGbntLjtMF+MJGyIJLDMWS72jXnw5HV43b1ZUEkh89nizZ8uryzohAtwhQ+OT1ZUYgWoQ7fvH6+1pc3+44QLSIJAAeFgO/348MwHH6HCMDmAHRGDwcPRy8BYBaKA6RwRMF+mtNgAkA4AmgvIEBzGswAGkr/AxA2YxGAFD4qgFasGXMAOggAhGs/7IeiAJwF7Hhp9AjA/YsCYssRRg/757gSJq+G8FKc617Qi5BuSLBNM/pUgIiQShuuATAEFgTSKvVA0kFgUUzpRzKGkE7JmACxJ8YGMER1wJBZyDYDVQG1ZoAhrEtxKKBF1GhCRxGWcAboe4VO2W6tP6xbbTEb2KV3AAAAAElFTkSuQmCC"}, "Ghost": {"name": "Ghost", "description": "A qualifying interaction spawns a homing ghost.", "kind": "item", "coefficient": "1.0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC30lEQVR4nM2XPWsUQRjH92P4Fa7z4MAEAofbCOmFcCAEjoiyiMTzKrHzI4iVlRCEgKVgcxIQLoXk0BRbprFIoXBlwIQ8mf/sPrPPPDP7Jiksfgy3dzf/37zPJtO/R4nj6lvI5cKHFNfmN+DqyJa71I/mcDyPC9DtCsTCfQFymPDhxltb3o5AXbgSQCgT9ADC/1VAP5jSkjEhy2RiyuHoPY1fHloGowPL9Nfakl3mIKlYeYj6LF0FypYuiQVYYitbWFjg0ckZS5SsPLghfQRceNkDrhcAWs8SAAIeP3JK988dm/tnXBd1ERDjXC/AQCB9unawgOTh6cpKsEg4Cas1XYSPKibownXuPqfPDyn7TpbBhpExDJ+Z7xWvji+iDOd5MCR6Y/EEAASkxPjxwgGRurA6MCxSolZg/OJjIAO45SzRV2Dn9KcnEWyt6HYtIXtAC7R1e0wAVAJiE7GUM5YnI0IQyGM/Oya6s/WZ7j1ZWfqEg+y3WaoViR9+XawCKSBbCyAgCSZa+b/aiWi+0wIkJLxlyAKy27nloEkgJsHP6wSIh0BKSAEguz82BFJASshnvkB5ytlAe9pVW3Ej5eTjnpBDEgvnMpyE6rQTa7SThByOLnMiXIbR49bt3a0SfQXCjUhcOHTlXSRkOOZH2zIMt+IGgRhyQqZ71U4ofwMZLgd3c5p8xQlZlDjw/MPIv/O5Sjbn5hQzcGVaAOF60sVAMIfPKI+chiJc9wIEHux9cV3MAhyu5eoEONwQuROqHkCorAACUkLTFI7/tQrsmk1IghMxff2BhvdNJQA74PyTY4bzQCHnRTHjC7FtI5Cd/DGXkXNbvrlYUxcBX8JWWgCB1GzHEi2CcBawu54JlhLBJKwR4JcPGyolvFUQkWABhgWYPgLufsBARp8NWiQmgNaD6BDoVy8tpMDBVVAcXv6uae58MRpvxQjdfnfQVSB2gdEvMzHq3wum/XqgTaCV/07gBjIu0Q4vjIr3AAAAAElFTkSuQmCC"}, "BobDead": {"name": "Bob (Dead)", "description": "Travel distance powers its homing ghosts.", "kind": "item", "coefficient": "1.0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABPklEQVR4nL2XyRHCMAxF3RjcaIbhRA2UwXCnEg7QTQoI48D3/HjkRfJyULwk8X9WJI3jVndzjbaSqd9vFnZ+ib9ZIMziED1frsEsEGZxiL7en2AWCLP4/fHcRJdlCWaB6CZuhWgGwGdgiCkAEDocT2HnIwGSuweAb/14KgD3pwJwwKGP+VFBmMwA7Jq90jsNs+Lseq37mwDg6tEA2eLj52IAP9czBqpKbxyYGohqgFTpjcF6AhRTTxprU1ENwH1JeCqA5PqhACwSf3++NywGJIA48FALaiuiKgV9K8HA5VMAkJKAYXE+G3YFYEGMuTZI54RaCBUAC8UA0rgGQiUuAUAg5YVmD3BKsRBaAEgQ3WIAC0kAJLK73yMIA0S8ODwjCKghXAHAG17e/YRmFlb9sP4u29NFEMAEoIrnigeSLy5YNLCOfUJZAAAAAElFTkSuQmCC"}, "Cactus": {"name": "Cactus", "description": "Taking damage can send retaliatory hits into nearby enemies.", "kind": "item", "coefficient": "0.5", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABTElEQVR4nO2XPQoCMRCFcwkbCwtLsfQMHkELbexE8BgW4lE8hGAhCF5Ca++gvMALQ9jETJhdQVx4kP0h79uZNwvrVq+zq9ArIfVeVebOuUbVQFSZ9/broOll7oV1DYSJOXR97qog1AA0igFqq6AKXa4CEkADUWxMjRfbAIBqxAC4ZgUQTOXbAYAQbbcg9FwadAkQIKQBIToHYPplBlJjaBpCJl/TAqxLIYpGUI7fcLTMArAalgABAsYAgOIRlACaLKgAIAKkKqDNQbH57XH3YhVSAIfjycsKIJhPBn0vGULZc57zuVKIIgBsxo0ZQgkhvw98DtCmALHYEqjpsAJIQnwCMA8h00/NNnuvGAzXcN8cgJtL06YqYG05BUUA8fEH+N0KcAK+FsIcgJQ1QIDgjOcgNOYagMYsxB8inLf5Z+QIkZPGvAbAQ3yQar83Oe4WmQqLss0AAAAASUVORK5CYII="}, "ElectricPlug": {"name": "Electric Plug", "description": "Its retaliatory shock creates a fresh hit.", "kind": "item", "coefficient": "0.5", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACEElEQVR4nLWXMU7EQAxFcwcKKqiBDihguQIdQkLiDtSUFBRIVDRI3AIOQcMBQEI0wA22o0AK/LA/6/HaYydAYc0kmfg/25PJTNNcts3M2pnJa/bHGn1q33PjwLWVSWccLPqRc/c5fSrfCwDdw8+n/c44mH1HpF1eWu3Mey59vk+nMQAGwSgs+7o0EH473e3GGBA/4ndz4Wo2JQBpZate7sVldAKij1xF7ZdKApBWZ4NOpLiThb40iTlkZ0BCII10BKeHR2cLAOwnShMDyLSxjmjhbHvnqj2/ue0FKI6WUVdKUwUwsyAh4IjiUgDt/ctrpjQhQAmhUr918txONg4KABoAYLXSZAHMBYm1twBwjcwQwCrNUIBi+dTRawCIR6UJISp0YfS4H5WGILWFyBXHzKfI9eZ67xx93o9Kg3Y0AF5mBghhiXulAcDD8cdggD56RmDZn0RfA8DkoyMPxCrNoOgjAK5+EQhLI8emoo9KgAjRYh5kQAZHn8kAFyZAZEAGRR9lAMLIgvwSIpBB0WfWAZ2BDIjcH4wFKCAsYQ9ERp/alEQAUQbktRaXf9VfAUBAb7E1yMXeo657DiILII1i2pTI/wAwYhm1M+mK80XtXBBC6AzoyWeAFACVM0YOwKq9BWJ8/8WW34QIv1Ox15dmTURnBSw3uRqiiQE6J9osqNpZka2bge+XszAulCPuwXT2BUq5KM94MHs2AAAAAElFTkSuQmCC"}, "ShatteredWisdom": {"name": "Shattered Knowledge", "description": "Moving XP shards can create damage hits.", "kind": "item", "coefficient": "0.5", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB8klEQVR4nL2WMU7EMBBFcwEkToBECy0F7BWgASFxAk5AQUkBFReAE9ByGygR91gp8K390Z/JOHacQPG1WZideZ75dtz13VO3gvqdirEHe/vm+yrFf5MmCUgVzBoAqfDZ0VV/ffMwgAjMKgBTKxsAoK+Xi6Tt53M1RLGwripoc/rb2+3GFIfwXAPhC47merc5SQUoD6QxLRCmoK6KSb/vT/vtx/kghaGWAqQgNRETsiATp+QCAwEQaoUYOTkqzmRMGGkVAIht1+IeQpVgdzEtEMYDvrgmYiF9pgeWdMEAsDiNBTGZmk5BtEstEENx/JAAWhyfOgYFWGMMBkD3vK4+8oCOYQnEAHB5eGx+6BP49nsPtI7BeEC74LcYOxKNQEc0F8IAaBf8GOiF3Ah8R+YCjLrA1fLZGzHaEX4cCuG7S4gRQM4LCpbbDbkx4BN59aSNALJeiDqRkz+ymQvCSfv4+l4GmPKCHkr+xQRFUMgH6fsmB2C6EG1JFtZTk/Kvbn1bMoZdKAJEXtC3JOeq8pcXf2fQLkwBZE9HPaqRLLodeaAoFhBVALqqqDhvUKoIysfmzoHJLhCAq5u4ZIRgQUz5VqxdAIDu5QJEtUoBZkfQRHDxvwKoF7yLlxSvATAQeqDoXv5rgI4QGWfj/82aE1xydpN+ABG/PBsdDSosAAAAAElFTkSuQmCC"}, "ToxicBarrel": {"name": "Toxic Barrel", "description": "Taking damage can apply poison. Poison ticks carry zero coefficient.", "kind": "item", "coefficient": "0", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEUlEQVR4nO3Xuw3CQAwG4JuDgilSRnTsQsMWbEKPmIc5UNpDjmT04/jevhAhCneJ/d3FuYfz7uIywldGMndWYUePVUQOJFqcE53GwfvptozHMRjX80FCigCLws/7mAx6nkNCQogoILdwDEA5qgGUlBOVQOb3YOaaADSFFOq31vpC9IcZAONjpJFG/AO6zQB2u9r5vT7BsN/NQcVkD4QgZgAunmpCiTABYPGcvwARZgCEhABY2AyAoy8FcK80A7C4RGhNiIiuAG3Evwuo2Qu6A2IroClAIuThQ0OY/QW4DpTsBeYLESJSAPOV8Ot7wSZ2w02cB1Y/E9KoWgG1F5M3QoPkAFqvZo4RCFn7corR7Xr+AjxDS9mTCu0RAAAAAElFTkSuQmCC"}, "EchoShard": {"name": "Echo Shard", "description": "Eligible kills can spawn extra XP shards.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABhElEQVR4nL2X0Q3CMAxEuzRLMAASK7AAQyDBBPwhfhmhyBVXro6T2knaSBYlqurny8Vph+E4DlPIwPWe4bxxpNgdQO76Ry1ITmEvwOF0n8IAGZsgPMnP1+cUgFiA1MJEACShDIG43N4zBMCaligK8Hh9Zgj8AmQB44XwJJcHA4BVwDUH5t0QXgCulFXAf4TMdwWwkiMYQEZPgKR6rLmVDPNYhk0AuHIMywuLbdoKoKtnBQCAitmcoe3olZ+TQG5rKQpNqg6ADafNiGGBuvtCCQDBVbIK2gdataRbWhAlAK5c+4DXn81peSIKMENIyIMtia0ewGDuxlRsRASipdUDSVkRV19Y3SYEwipwEobItesWgKQv6HXWSrBxewDMXrB2hQaQoe+JbsMiAEzH2zFnRNfRHJVfb8uc87sD6OQMwQeSPqpXD6WICXMgqJjfmlY7YBAg6QsWDCBgPtexHABYgmRgWAnXO0E6UaGKWiK3/FkF6j5UE1XqAY5NEftS2gDAp+rv/xcen4gF3ze2DgAAAABJRU5ErkJggg=="}, "BobsLantern": {"name": "Bob’s Light", "description": "The pulse uses a scripted kill or zero-coefficient external damage.", "kind": "item", "coefficient": "0 / kill", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACcklEQVR4nK1Wu1ErQRA8pGywcVAKwqKoIgIiIACMIwdIAFwIghhwMKAw8eRLHOrV9dI7N7N3UsnoevWW03RPz2e36Zr7xkEXnDfdrG26eavfWdg4+WzTtETXo3HJNz9Pw2Akxb/ztgOebxYDqBjE0Vi/Jy1QnPtZRiLw/9k/8dvHV0b7+JKgYlKMndiCfP2+rDqQiNavy1KEZAzC79UqAcEUOKModQXk+LstSySgrF9PTmKS0UoLCqEY/BZnEAEnlKcmINcbAWDvGHEkhCJYDm1KL2Ot+8HkoQjDUzSd6drOCtiXnGA5WAptxIED+kMvewY7kgv+HtDs8SMlx3QcIsIRMD4FkQAVMVUMvuGe2FuAElgXpgo5moBU035JRSI8MXDxKAJIbjvcgi4dKiA3IaAZWQGeEO2TioB4CvBjrE27ghHo8+GiPnLOlHAMeUHpvnEzz5fGngIidxCvWMfqwHq7j3vkccOV2z88ilG0GexNjrjmPhisYmmQvAlZV12lBByJXCnqPiuuY/c2dC8iZg8Bt4uz4u6PHCGxkidH+3dB/zhJcKdAPuiuru9SoETe20xyFUNC+zIScvelVd0D56eXSQDA7BGAYpR88DbcEWfy4kEqIqLMU/YIDBEUkp2QEqjNuYG3jcZvnNIWTljSTE5SPjgpBLBWc3RZHr1RuVdsf40KUFJ99bIkODdrdVDfvNic7q9uwlr2RNqUQVaR3V6vuQKmZK/jNEJmSzMuYEr2WrIBGbbq/4ZNWzY4n1YCm31kp9aWKFa9Ia8K0PEjsZe940IObgQMzlMJamM40nST4ZHXHLB3Q0GsGXvZR1lHTvwB37PcS75i6LwAAAAASUVORK5CYII="}, "IceCrystal": {"name": "Ice Crystal", "description": "Adds freeze without creating an enemy damage hit.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACA0lEQVR4nL2XvU3EQBCFrw5ETg4BRVAFBVAAMQ0Q0gPB9YAIaAGRIDq4lMTwLJ71eW5m/YcuWK1tzvu+eTOzXna33ctu4+j+xqr3N4ufnd/0Yy3EZvGr68fu4vl7NcS/iH8dDt392zqITeKXd++9uMcpAEbiil6RG2CNC0cPfheYBLC47d/iwmTEWGyUd0XL/DdcaAJNRovF+muLx1G4MNmmTfGHp333+vE5LKLoHbmFszTQBd17jQxi0gG97KgkxuLL0uDZgpp1r2AyiCrvKYDENegCAQih39k5rTEXYESeidsFi2cOEGBJCoa8M/9+meKE4V7AovT23BJPASpxAkQXojgB2BEtgFH0zF3ceDKI2I6+ZjoXpYCtl9lPkFiAS+sgFecLLXECZHsBO6FqxVTcLzgNWkhzVoTRegK4Dvwsc6EEYB3oGYVb/V8BsKgjwBEEf0xx9n7Mf1aELkR/vqc2oqM2NIAWciqqFERxR806yCDSz2+VgtiG2dcwpoO2z96KLcCUaLGs+rMOqABm7QPMl8UE4qLTbKCs8AjhzllyHhjZz4jpBNvS9WFBVrzAFdDcnTAew0ZFaScI4tkQvLe4HW12QeMgOoAYgiAS0t91bbHsY1R1QOVAWZg8E/JzSziKRjfnpqCE8MzCakQZxRYdSndFOvq5OHaf7F8zwsx9Xo4f02khncEJM0AAAAAASUVORK5CYII="}, "EagleClaw": {"name": "Eagle Claw", "description": "Has a pre-hit modifier and a post-hit knockup. Neither is a new damage source.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABwElEQVR4nLWXPUoFQRCE9wwGBsaaeAHBTGNDQW8jqIfwFl7CI5iZiDd4ubDSCyU1ZfX87K5B4/De0PX17zyneXqeBmxObMRHYUPCx0cn1rZADAlfnF3Ot3cPiz29vC4WnxHEMEhVPBN++/hc7OtwWMxkoxuoKh7Cj6c3RcQQ1jLEXWQjAeoGKMTfz6+KyCHO5eG7AEHGWn2SirPT7/vrX4iWOGeLLYOwAOHQQThxlynOVlicM4g09XAaFuda5PE3AAHh+kRKVwfQyDl6vQNhnHFXJ6KnBEVkLOC6Xe844Z5JsNFz6pF+lx00niuRjmY3ADtHCeAo+54BFBSZapXANiBS6wDwXa1EvBcyiGYDcq3ZIK4jm41lnB1EFUBFNbXuM50IjCR2gUJU9wAakh1zSrPe4L7gPRAQWM9VAJ0GNoZzZ90bPBkBoRsxfQucOJZOqzym1uk2TN8CTj0Lu7NCJCPXXMUFgI6jAqm15h3+u15D9yBBRCG4Odf8PmwCuKWkL+VacQdgy5BBbBUfAtDl1PPQbAJw61ej3iq+CmDr/wFDAG7v7xF1C+APxF71Xg2wV71HACZA7FnvUYAF4r+EYT+5FjvJ8OrK2wAAAABJRU5ErkJggg=="}, "GiantFork": {"name": "Giant Fork", "description": "Can turn a qualifying crit into a megacrit on the same hit.", "kind": "item", "coefficient": "Inherited", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA9klEQVR4nN2VMQ7CMAxFuzGxcB4GrgESx+Ac9DrAvboGjHBkG1sJTexIDH9r816+k3ZKyzSVst3sis+sjdvCIumTIQLp1eA7mkQI/HZ/UAEm4Q6/znOGa024zVuDa024zVvCrSZcKpew0/FiNtEVDiAUOOzPxSZ6jiAvDruDgAxKWPBeAnn3CIcAjEpo8P8SoPVTCXko5ftd4BYUT78FbxVgcARiBFiFtwhkONYrUwK3CGQ4/cAoqVqvF3z1KIfCfxFwgdcKuMFrBFzhJQF21aIFQuCWQBhcE/iCRwqEw6nAEDgKDIMzgRFwJqD8St3h7AyIhMAhT4qZJCoslH30AAAAAElFTkSuQmCC"}, "PhantomShroud": {"name": "Phantom Shroud", "description": "An evade arms a multiplier for the next eligible constructed hit.", "kind": "item", "coefficient": "Inherited", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABZElEQVR4nL2WwQ3CQAwEUwMPHvz50ACCMmiJHxXQBT3RQSoIukgXLZe1b+0IHpaQyGXnbK+dYXhMQyImIbR3ZYTPx2s3ZJCIOArcn6/pPY5zlN+X020JArIJYLl1Fd3vDjRaGAlCvXVPPA2h1loRRwi5HL1alygvKrdSAWoGpF7wxLGxVPEashssABTPZEByQAQg2gObAVqIDECmBG4TRmzoTMYpZUPVimhBZsVVaSxxBhGdhBJE79ZtP/QywMQVAFeUWRIz4d1cKUFIvGah3Ybs9tKKVgFQ0OuBrAtMCLxtZA5gVlQXrPZ+RDSaFeqCyN7PgLRbcoZoAX4hbg0pBFiofiXO5sQKILJys4HzogK4G28LFDuLZegC1IbMQFhnXQDr4UxjWmfRjlIJtgKw/5gN6cOYLhWiDh7rHCvBlw3bLWdtQXwOJ6f3LdluTTqIcBp6K7a+nIlaS2w1A9hH6R9j1vwAYE4eu+OAOloAAAAASUVORK5CYII="}, "DemonBlade": {"name": "Demonic Blade", "description": "Qualifying crits can restore HP through its healing callback.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABYElEQVR4nMWVMU4DMRBFXUWipU0ZCQoq6LhCUsJt4ATAlSi5R24RikgOf5M/8Zh1POs1Q6RRtM2+979nd0N4i8F5orp2h4cQlYQ3fLd+0hJOlQ/Qz9srd4Ej7Gder+8qAvj9ARxgjmcDCr5Z3PyfAOFeArEE9xBQC2eCdxQYPXMvAZV6LHkR3kHgYuUEF+Ez3gOybPuvx+J5C7gEb2hAwJjvl+Wvx0zVfQaPwycKyE3j9n1IDoFi6hp4goCkBpjw59VKlq6Q2hbMWjegH/cPAxgDEcCbUhsEVN0Y1A2JtAUkb0pdEZAFI5SV8xpNCLwl9ZQGCOY5A84WZiW3COCMKcBlS1vpInEJToF80AJFegsIPP2wYGTZkukikcPTNxoG19mynWfuE2ARqAC6LaGqfiS58WbZkdauTwLqq0aJ+dUavzMU4ELJwnnAUwE+711eLq07EHolz/8NAkcJz+SnOQB0rpxmq8lwOQAAAABJRU5ErkJggg=="}, "Chonkplate": {"name": "Chonkplate", "description": "Grants lifesteal and allows overheal, both relevant to the healing chain.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADnklEQVR4nK2WTUhUURTH33u+mfFz/Mi0RlIbyiI0ddpUWAyUUAtDIYJWubGIsHaBQsymgtpWLoMWpTtbRLsWkQUJrUOIwKCdQkG4cHN6/zPvvM6b7ozvzbj482buuff+f/fcT4u2LCumSH1LpeORFNeYhq3it8n7Jnzhd4MVjkcFiWzebxU7f9eapJT3HbBt1mnXpnMJm240uwxC0xNcT4HUDMDmt3zzrfwx6jSY3+1uouOJBMchgPRHgNjR3HZcGvIBCp6+D3ZQxmD+YCATAKDOglf3vG2RZddVhNjRfG82R6P5yQACWYBBr+MwAMyfjhwymk9eu0P3l1crQkQynygsUUdXH0MU1FQAonTkiMG8vnmP1340gEB/JoiyAJbthMy//tiglbXfRghtjvjFmXmae/GG2wHizNW5slkoO/reobNMj04+fNugln2HqW9wjG7ee8ImQ2o6ZNQoW/q8zvW6siMMgUyM5qcYwpSFsgAwhtBJW/ZkAAQBAmmFIYyhhyvrdH1xlYU46gFEINBXFABy69OcwtuPnnPjRGM7tWaOciohTIsGwYhhiqmCJAblL01Tc0cP97P8cY2n0fX60xDGDAACDaFTXpHjpv6DgJAVSJeJMX4nG9J02Wsvfdl1yWhT0O19YCxyU00MIBDyO9HQyuktrvicr38wACiotXLAcDAZATq9zwVfMwYImVOd2s7MgL/qc1xHRi/msQGu+AAYATqqT3cFI4YxhEUmYpDNbeo5OMwgSLk+uLBVYwPkfIBnCYc7lP0tpi3t+3m+Zxc/hUB+/trm+nJ0z3q7pGoAGYFAwAQ7BOayCLMnxnnUMEcc9ST9MAYALqeaAF63JbnjyfmFEASkzVfX/4TSLwCxM1AoAcAFAzM9/4CAXr39Ehw6ANGrXwBiL8JSANkFci/oBShCOeI4mABRE4CeAoweANjbGuCIY9OY69B4ygkAkCUcRnUKHgD4XTWAjF4AsMoFAOZ4lOA/ygUAd4NkYVcA5G43AeBRwhnYLAIAVE9DXACGaPEBsP1KAWAEQ0m/CQAXlQYwmVcCCCDQUADQaSmAvAk1gMACAO3Lme8EwBCQ5T1CZVQAwF7XAHiWyRmgAdT9X9WjNIAAADp+/PJ96NBp9MJpX3IMox4WLL7l3oGxAeSRok89lKnR8X8BwKWFA0rVqQkggECnBoAgjnLEo5rHAQhB4Mg1AaAcmYpqHhcgMCpjUCm2awDBzqgiZtRfOPmX708SNSkAAAAASUVORK5CYII="}, "SpikyShield": {"name": "Spiky Shield", "description": "Grants Thorns, which uses the game’s normal retaliation path.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC3klEQVR4nMWWz0tUURTHpwItmiITx4omRQsyMR2xCJIZF/2AKLTAlEhESFBxVchgtJhI2hTVwqRo1SpCiKAf6/6CaB/ton/j5vfk93Tem/fevHm+wYHDm/vzfO73nnvuzbjMSiaBuTj9ulqzkWVYIucbE7kIiFhwSQHE+e+fX8IgasElBuCkQQCetsQAQftD57t37lDrP9rq1t88kq+tr6FM3QroqjD5x/sT7vnsNTdTHBTHj5fuyBd1bEM5LQCVEs7pePBITgyOYAOTB7QOBlVSVQATYVKudqT/mHN/VuUL56P38u52pVvK66/uSj+7NXEhIgPPrvb4xew/iI2fhVh63Sdl9r1xpi89gOETeZEXzs7fyoWqsPppSOrwH/1fzo/GhoiMfExGh3CmKgRAQInx5U4Z8+HhdCIAT+Rj9U/KU+7H14o4g4MwCBicox0GiO9r87EgqiIfxv2EWQhIza14/2xOISwIAeJuQ+Dxw3GiEQJO5p6eFLmpwq9vKwLBwKTVo0JgArIgPFql6UOuNJuTyanC57VFdQoYHEfCAgBJql4AD4jNA1g1DBA2BtqH96oiNEAs3ByJBRF5DBkP2UKzOrLy44syVBkYO+hppwrlK+eSA2BgId8uExECZuWHQ+aCxRc98t/C1IqFWplKBl7u7VQISkz5EfnYFuYCgOCLMuoxDvdJUgCFKI8VZbJCV5tbGC95APwJiWrwNOAy2wqAQrx7MCUTXi/2CkjL2T0KwSQEiMrb0/+3Y/PWxNggiLgACoH9pBI2LnhECeEHCNuGegAUAkeLMWFV8EPI6dgEWJ64lApAIASV6Li6X2OCMAQIu6aTAFQFpv+Y2uAkwIVT3akCeCD4ZLNqMF9AFbQNdRx2TSkDKATMvhutIn4IvwpbBRAIggACSYsvKZu8YD1tLQ0BqFKDDxqmcTjHmwIXWFMDAVQNC0MIZE+k8H3NuxoKkAmCCTDtZwdsi/0F/Z6zjpn+JF4AAAAASUVORK5CYII="}, "BossBuster": {"name": "Boss Buster", "description": "Modifies a qualifying hit against a boss.", "kind": "item", "coefficient": "Inherited", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABMUlEQVR4nMWXuw3CMBCGPQsloocawQpUNLQU7ECJGAWJFZAYg0FoDxxx4c7xK87vBOmXEtnk+/w4RzEHehqO/cl7N6n2kiAfRp6MJkDfyekkRwIGX25OTWbzfRN7LSSCMlB4SCI2I3C4T4LOa6LX1isxWIAhSYmaArkS1QRWZlEsAROISVxvjza740VJQKogJmGhPAPcLiWGCkQlJFy2y6WACXCpsYALryWg4DYM8wmwBErgD3/f2zrn5QgJuJUAhf8e2lzbjZaClwrE4KqPlZAVgTiIcuCqL+plRD3h6n8inT7Zoy6AZyULzuc5lxoKnhJQcPcIRcBjAl54aCejBVq4fHnUgPsE1MitQE24KzDqyF0BBR9j5FJgMrgSqL3bs5ag72cVUsD8gL0+LNECk+QDA1BlFVxrKGwAAAAASUVORK5CYII="}, "BrassKnuckles": {"name": "Brass Knuckles", "description": "Modifies a qualifying close-range hit.", "kind": "item", "coefficient": "Inherited", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABLElEQVR4nLWX3RHCQAiE6coGrMEifLAPtRSLsLSo4+QmwV3+Dh94yXjwwe6RKHJbhMRCgv2+FrS4CI5uCFb8dL6OuD+eI9ohvOIaQEHMy8OKH46Xn/FvYdrkYQCwy/ezFaBNngBAVZ7/ASB5yhBZCSLytACgLj/PrOkYt2TuGuoIAURvB3joQngSpIw5igKtWbAdgW6FC7EWRMlQMVZoNx1reWkINj46bpXUXdHe7bD0ixjOGfMcgKEdPFMFyHZFz1QlyHZFz3gmhPm8hMQHLrgVu3zeIqpMIjKNkc9KmHjf1/1AAOyu0OeY/0pOA9jGzJqtCEDlSBitLEHK6Rpw1oRpiG3B2WtYgtiNPLPakwDRjQmN6q3iKQjoehzSASCwy8z/gQaAL0T065fECzIbv5fp02AjAAAAAElFTkSuQmCC"}, "TacticalGlasses": {"name": "Tactical Glasses", "description": "Modifies qualifying constructed hits based on nearby enemies.", "kind": "item", "coefficient": "Inherited", "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABRklEQVR4nO2UsQ3CMBBFvQZ1GjoEO9BQswBDZAtmoaGjZC0Kw1n60fl8VmzniAtA+lIEJP/559+5i3+6nupqbg5An+4J1EJ8J9YKiNqHe6HVOhAMPweLZAFRZA7D2/EUdN0fgiwgik4N0/MwTDB0bQExG7c05r/je0uAKG5uLopn1oPEfLvZBZHxzAlNSzjFTQKEVdOrANB0kuW45RJLAPz94V/jGETXAFkAEZVaPicB4OYkpCKKWLINvVZqCaEmAAGGbkYnMtswmhDNGKWWEMkUcAgJgOngXZEwOePcAlMB5KvADQQgAQECk5wxT4aPd3YRAYTvfa2oJPwHSSk7JLvAZssj49UAkAgHKF1gJXMbxcdfDzfnI1szttUzzSG4eevOaFosWlnRhTUAsmVt2ZitAGpZa82XAmhldT0AFukP4H7+FbwBil6Nnu6ru2sAAAAASUVORK5CYII="}, "DemonicBlood": {"name": "Demonic Blood", "description": "Qualifying kills can build a stat bonus.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABWUlEQVR4nN2WywkCQQyGcxK8KIKgWIBnq7Ad+/BmL3ZhUatZzJDN5jXjIquHgENm8n/k5QJcO3CsC/xZs+N4j3abQzcBhB/He3SBdQQRAcZxPgDofREg+u+wt2M1AhR/dOcG2wKg3p09gCEw8KOIdQd9j9Wxh0BrAlAgIoD+fIZl7yMItFEsT9xJXzUAZSACKA85gJK+EYCXJYJQS6WJcwBePx4gC0CxMk04HwCeNhSmBuJlSAAMlpW5tCxaC4CyIGvrbLvSN8qu0AF4YN6ICIHnEyxMgMT/Rz0AF9HE5ZhVQUQl+CoABpdTIC0CoHMaQnYsCpCIFCJAC0CObApC24QEwucXzQPQJqYFoIwNn13KSqZJCSAN4dRnsPezUzIlQLglZwcgl9b/AWQasXo1JwFUCG9rpjfiLwG4EJrVruImCGnux8dEAEAQmr1Fq78HWkyKpUVfoOX3E1oPjX6pscTXAAAAAElFTkSuQmCC"}, "DemonicSoul": {"name": "Demonic Soul", "description": "Qualifying kills can build a stat bonus.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABa0lEQVR4nMWXzQ3CMAyFc0JCnBAHJC6MyBJMxS7MwAgBF1y5jn/ToB4sJJrkffF7aaDUci/n46XA5xYVGVR/tQlA/XRnqkEQzRqu+Ot6qo99GQEhruFOAPHbzgXwwKb50jojLAg9B3EVwDkFocUNCB8gIRheuBcgmvqouJulVTuCRZ0TMotrY7M7W4g/D9+yxsLzDIAWrMrhOAAfj+JYGYAGAifx1sNLCkoDwOcAoGUrFDJcnO8eBYSALQBYJ8tQAOyGkIPQiXIBqABvPw2XElz3nWICcJ+pIE+30QmzUh2g4hguBDHyEAYQj5y0y38AzIHB4rum3ksAvTaI7ZY8poK4Ww2iG4D7HAHA753TwC3WLaAgXDTSAetekN4LTQgpCO8AFc2K05DSMeIR1GzhMBTA8H0GkG7O8Kt4LYBya/q/ii1LAsFLZUC1w7Ik+LPMPQWRamxJiKfvgpAtI/62lY5JiztjjXgvwNB6A0GtsLjPNLQfAAAAAElFTkSuQmCC"}, "Borgar": {"name": "Borgar", "description": "An eligible kill can spawn healing; it must be collected to heal.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABdUlEQVR4nO2WMY4CMQxFc4utKBEF0nKFPcFKNPS0lHsPSiTEMfYCK23DRVbUc4MBR9h4jO04WdA0FF9iQsb/JXY8Sev+N42pUc1fADU70Dfq3ynIgVJKTYqAuOYYqNvM++60z/o7TLO647srmCNAqgDIeLuakYrmV0gNxIIImw8AFCMVgO2aBeGaY6D8+zJGq7cAHCALwl25CdCqC4yECG19Mf8VO1IGuK54OZ2QmgCCBRkCAGEKwmloALhLwwCABWmphUgR3prP1zJLqwUsyJLk/BwzcgoW3x8EgMF26ZPGBv8Zq4UYqJ+3lEXvlmoAAcAUzTUAmuOYc4AMobTmOwDIN5pKaQAcwjMHTRwAModJFoCE4OOeOS9mCaECoLgBH0cAGRjN8VkeZQ+AILiRJy24NNLGizUA57VkHAHQFOqEMAnPrwegQVhg1Z3QakDyw1TbFSOdcHAVexSAdzV7ymW05nLqXUoJ5AEyPUoAT9cLII2dgjMz7L4gpAq61AAAAABJRU5ErkJggg=="}, "SlipperyRing": {"name": "Slippery Ring", "description": "Grants Evasion, making successful evades more frequent.", "kind": "item", "coefficient": null, "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB0UlEQVR4nM2XPU7EMBCF3VHRUNLRIHpqTgCHWC7ATRC3oEJcAWmlHADRUCM6JBqKLSgMY/lFY89P7GxQKJ6UzSYzn2fsmUm4jtuwplZ13gIQO7Q4QAwhNGsuiLlqMvp8exbj+3mpr6dS+f5cENUxnPcA4HcviAj3/c1JjMOvwSEbzdcAqkXPp3d8EBcgPXh1eZyUVp2N0DXuWwKAiBYD8SD2BgBEeg+R64AQADyc3Il3AupoAGiMigOhR4ABKJtKqAZRU2NANAE07OYRREuNB6GnoHEDWcXLjIRid2kAE8KKgg6Qd/NMABOCV00XAHmb2HxdEMV+YFGYBDg8OFLVC+EBpAdhmJ/v081D3Ly8Fnr8fOsBKCDMCJBBcka6uNsW1xCH+E8AXWkYy7UGwCEozCRy9vG9S+IpMAYRDUYWudwr1D2A1QIAzjUAfqatcs2dF7PDsACAaL/ZqNakxPBSARTOaxA4xj0MLfxY8dCqUxPadBa92wTAowFNtt/Kmed8rIRWsZkC0IqXBcFha4CxndZHEjnnqaD/rcmIz4mac21OFMeGAyASdQ3QBhCtBRurFgOJAOD13ugBceaHiyhU5nTDXvCKzd6fbqGxnv+ZVgf4AYIxJ6WGcNJzAAAAAElFTkSuQmCC"}, "Weapon": {"name": "Eligible weapon hit", "description": "Weapons are grouped by the actual hit path. A single weapon can have several paths with different coefficients.", "kind": "event", "coefficient": null}, "DexExecute": {"name": "Dexecutioner’s built-in execute", "description": "The built-in execute creates a zero-coefficient hit. The ordinary Dex hit is part of Eligible weapon hit.", "kind": "event", "coefficient": null}, "OnHit": {"name": "Post-hit item rolls", "description": "The game checks the triggering damage container’s coefficient before entering this pipeline.", "kind": "event", "coefficient": null}, "PreHit": {"name": "Attack construction", "description": "Only attacks that use the regular builder can use these pre-hit modifiers.", "kind": "event", "coefficient": null}, "Kill": {"name": "Enemy killed", "description": "Death listeners can run even when the fatal hit has a zero proc coefficient.", "kind": "event", "coefficient": null}, "Heal": {"name": "HP restored", "description": "Holy Book counts real HP restored. A shield-only heal does not qualify.", "kind": "event", "coefficient": null}, "Lifesteal": {"name": "Successful lifesteal", "description": "Lifesteal callbacks use the amount actually restored.", "kind": "event", "coefficient": null}, "Crit": {"name": "Qualifying critical hit", "description": "This route requires a critical damage container and any additional item checks.", "kind": "event", "coefficient": null}, "Hurt": {"name": "Player takes damage", "description": "Each retaliatory item has its own trigger restrictions and cooldown.", "kind": "event", "coefficient": null}, "Evade": {"name": "Successful evade", "description": "An evaded hit can arm Phantom Shroud.", "kind": "event", "coefficient": null}, "Thorns": {"name": "Thorns retaliation", "description": "The retaliation has a 1.0 coefficient and is explicitly eligible for Joe’s Dagger.", "kind": "event", "coefficient": null}, "Move": {"name": "Distance traveled", "description": "Bob (Dead) accumulates the player’s displacement.", "kind": "event", "coefficient": null}, "Interact": {"name": "Successful interaction", "description": "Ghost listens to the successful interaction event.", "kind": "event", "coefficient": null}, "Xp": {"name": "Moving XP shard", "description": "Shattered Knowledge makes moving XP shards deal damage on contact.", "kind": "event", "coefficient": null}, "Timer": {"name": "Item timer", "description": "The item runs on its own tick or cooldown.", "kind": "event", "coefficient": null}, "Burn": {"name": "Burn tick", "description": "Burn ticks carry zero coefficient.", "kind": "event", "coefficient": null}, "Poison": {"name": "Poison tick", "description": "Poison ticks carry zero coefficient.", "kind": "event", "coefficient": null}, "Bloodmark": {"name": "Bloodmark damage", "description": "A detonation or expiry deals damage with zero coefficient.", "kind": "event", "coefficient": null}, "BonkDirect": {"name": "Big Bonk direct hit", "description": "Deals multiplied damage to the original target.", "kind": "event", "coefficient": "0"}, "BonkSplash": {"name": "Big Bonk splash", "description": "Nearby hits copy the trigger damage without the direct hit’s multiplier.", "kind": "event", "coefficient": "0"}, "DragonfireField": {"name": "Dragonfire field tick", "description": "Field damage uses the hit that spawned the field and can be batched across overlaps.", "kind": "event", "coefficient": "0"}, "JoeBonus": {"name": "Joe’s Dagger damage bonus", "description": "Eligible executes can award the item’s ordinary Damage bonus without producing a new hit.", "kind": "event", "coefficient": null}}, "edges": [{"source": "BonkDirect", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "BonkSplash", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "SpicyMeatball", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "IceCube", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "LightningOrb", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Snek", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "SluttyCannon", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "GrandmasSecretTonic", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "QuinsMask", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "GloveBlood", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "GloveCurse", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "GloveLightning", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "GlovePoison", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "GlovePower", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "DragonfireField", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "BobsLantern", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "BushBullseye", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "CursedDoll", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "EnergyCore", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Mirror", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Ghost", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "BobDead", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "SoulHarvester", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Cactus", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "ElectricPlug", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "HolyBook", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "ShatteredWisdom", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Weapon", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "DexExecute", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "JoesDagger", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Thorns", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Poison", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Burn", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Bloodmark", "target": "Kill", "rule": "Only when this damage source actually kills."}, {"source": "Weapon", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "Thorns", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "CursedDoll", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "EnergyCore", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "Mirror", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "Ghost", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "BobDead", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "SoulHarvester", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "Cactus", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "ElectricPlug", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "HolyBook", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "ShatteredWisdom", "target": "OnHit", "rule": "A positive coefficient opens the ordinary post-hit pipeline."}, {"source": "JoesDagger", "target": "OnHit", "rule": "Same hit after execute replacement. A positive inherited coefficient is still required."}, {"source": "Weapon", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "JoesDagger", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "CursedDoll", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "DragonfireField", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "BonkDirect", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "BonkSplash", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "LightningOrb", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "IceCube", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "SpicyMeatball", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "Snek", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "SluttyCannon", "target": "BushBullseye", "rule": "Bush’s mark must already be on the target. The mark listens independently of ordinary item rolls."}, {"source": "OnHit", "target": "Bonker", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "Dragonfire", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "SpicyMeatball", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "IceCube", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "LightningOrb", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "Snek", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "SluttyCannon", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "MoldyCheese", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "UnstableTransfusion", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "BloodyCleaver", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "GloveBlood", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "GloveCurse", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "GloveLightning", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "GlovePoison", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "GlovePower", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "IceCrystal", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "EagleClaw", "rule": "The item must be equipped and its own roll and conditions must pass."}, {"source": "OnHit", "target": "GrandmasSecretTonic", "rule": "The triggering hit must already be marked critical. Cursed Doll’s tick and Mirror’s reflection cannot qualify. Extra Lamp rolls reuse the same crit flag."}, {"source": "OnHit", "target": "QuinsMask", "rule": "The hit source must be on Quin’s serialized allowlist. Cursed Doll and Joe’s Dagger are excluded. The map has not confirmed allowlist membership for the remaining source-specific wires."}, {"source": "OnHit", "target": "OverpoweredLamp", "rule": "Each Lamp adds one pass through the existing item roll list."}, {"source": "OverpoweredLamp", "target": "OnHit", "rule": "Extra rolls use the same damage container. The Lamp creates no hit."}, {"source": "OnHit", "target": "Lifesteal", "rule": "Requires a valid lifesteal hit and actual recoverable HP."}, {"source": "Lifesteal", "target": "Heal", "rule": "Only HP that was actually restored contributes."}, {"source": "Lifesteal", "target": "BloodyCleaver", "rule": "Actual lifesteal also contributes Bloodmark stacks."}, {"source": "Chonkplate", "target": "Lifesteal", "rule": "Supplies lifesteal to attacks that qualify."}, {"source": "Weapon", "target": "JoesDagger", "rule": "The source must be flagged as eligible. A successful flat 1% roll replaces that hit’s damage."}, {"source": "Thorns", "target": "JoesDagger", "rule": "The source must be flagged as eligible. A successful flat 1% roll replaces that hit’s damage."}, {"source": "DexExecute", "target": "JoeBonus", "rule": "An eligible built-in execute can award the bonus."}, {"source": "JoesDagger", "target": "JoeBonus", "rule": "An eligible execute can award the bonus."}, {"source": "Weapon", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "Weapon", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "Thorns", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "Thorns", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "Cactus", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "Cactus", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "ElectricPlug", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "ElectricPlug", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "HolyBook", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "HolyBook", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "EnergyCore", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "EnergyCore", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "Ghost", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "Ghost", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "BobDead", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "BobDead", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "SoulHarvester", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "SoulHarvester", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "ShatteredWisdom", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "ShatteredWisdom", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "GloveBlood", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "GloveBlood", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "GloveCurse", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "GloveCurse", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "GloveLightning", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "GloveLightning", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "GlovePoison", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "GlovePoison", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "GlovePower", "target": "PreHit", "rule": "This hit reaches the normal damage-container builder."}, {"source": "GlovePower", "target": "Crit", "rule": "The constructed damage container must actually be marked critical."}, {"source": "PreHit", "target": "BossBuster", "rule": "Changes or augments the original hit when the item-specific conditions pass."}, {"source": "PreHit", "target": "BrassKnuckles", "rule": "Changes or augments the original hit when the item-specific conditions pass."}, {"source": "PreHit", "target": "TacticalGlasses", "rule": "Changes or augments the original hit when the item-specific conditions pass."}, {"source": "PreHit", "target": "EagleClaw", "rule": "Changes or augments the original hit when the item-specific conditions pass."}, {"source": "PreHit", "target": "PhantomShroud", "rule": "Changes or augments the original hit when the item-specific conditions pass."}, {"source": "Crit", "target": "GiantFork", "rule": "A qualifying crit can be upgraded to a megacrit."}, {"source": "Crit", "target": "DemonBlade", "rule": "Its crit-heal roll must pass and the character must be able to heal."}, {"source": "DemonBlade", "target": "Heal", "rule": "The heal must actually restore HP."}, {"source": "Heal", "target": "HolyBook", "rule": "Enough actual HP healing produces a pulse."}, {"source": "Borgar", "target": "Heal", "rule": "Collect the spawned food while able to restore HP."}, {"source": "Kill", "target": "SoulHarvester", "rule": "Requires an eligible kill and the item’s own conditions."}, {"source": "Kill", "target": "DemonicBlood", "rule": "Requires an eligible kill and the item’s own conditions."}, {"source": "Kill", "target": "DemonicSoul", "rule": "Requires an eligible kill and the item’s own conditions."}, {"source": "Kill", "target": "Borgar", "rule": "Requires an eligible kill and the item’s own conditions."}, {"source": "Kill", "target": "EchoShard", "rule": "Requires an eligible kill and the item’s own conditions."}, {"source": "Timer", "target": "CursedDoll", "rule": "The curse damage tick runs independently of weapon attacks."}, {"source": "Timer", "target": "EnergyCore", "rule": "The item timer launches its own orb."}, {"source": "Timer", "target": "BobsLantern", "rule": "The item triggers after its cooldown."}, {"source": "Move", "target": "BobDead", "rule": "Reaching the travel threshold spawns a ghost."}, {"source": "Interact", "target": "Ghost", "rule": "Qualifying interactions can spawn an attacking ghost."}, {"source": "Xp", "target": "ShatteredWisdom", "rule": "The moving shard must hit an enemy."}, {"source": "Hurt", "target": "Cactus", "rule": "The incoming hit must satisfy Cactus’s conditions."}, {"source": "Hurt", "target": "ElectricPlug", "rule": "The incoming hit must satisfy Electric Plug’s conditions."}, {"source": "Hurt", "target": "ToxicBarrel", "rule": "Its cooldown and damage trigger must pass."}, {"source": "Hurt", "target": "Mirror", "rule": "Reflection requires a ready Mirror and a qualifying incoming hit."}, {"source": "Hurt", "target": "Thorns", "rule": "Eligible incoming damage can cause retaliation."}, {"source": "SpikyShield", "target": "Thorns", "rule": "Grants the Thorns stat. Retaliation still requires its normal trigger."}, {"source": "SlipperyRing", "target": "Evade", "rule": "Adds Evasion. A successful evade is still required."}, {"source": "Evade", "target": "PhantomShroud", "rule": "Arms the next-hit modifier."}, {"source": "Bonker", "target": "BonkDirect", "rule": "The multiplied hit goes to the original target."}, {"source": "Bonker", "target": "BonkSplash", "rule": "The nearby hit uses the original damage. The splash has its own target and per-tick conditions."}, {"source": "Dragonfire", "target": "DragonfireField", "rule": "A successful field roll creates a field when the spawn conditions pass."}, {"source": "Dragonfire", "target": "Burn", "rule": "The separate burn roll can apply the burn debuff."}, {"source": "MoldyCheese", "target": "Poison", "rule": "Applies poison that ticks later."}, {"source": "ToxicBarrel", "target": "Poison", "rule": "The barrel applies poison in an area."}, {"source": "Snek", "target": "Poison", "rule": "Snek can add poison separately from its burst damage."}, {"source": "GlovePoison", "target": "Poison", "rule": "The glove can apply poison after its own hit."}, {"source": "GloveBlood", "target": "Bloodmark", "rule": "Adds Bloodmark separately from the glove hit."}, {"source": "BloodyCleaver", "target": "Bloodmark", "rule": "Adds Bloodmark on proc or via recorded lifesteal."}, {"source": "UnstableTransfusion", "target": "Bloodmark", "rule": "Adds Bloodmark on its successful roll."}, {"source": "EchoShard", "target": "Xp", "rule": "An extra shard can contribute if it starts moving and contacts an enemy."}]};
+const byId = id => document.getElementById(id);
+const search = byId("search");
+const nodes = graph.nodes;
+const related = {incoming: {}, outgoing: {}};
+for (const edge of graph.edges) {
+  (related.incoming[edge.target] ??= []).push({id: edge.source, rule: edge.rule});
+  (related.outgoing[edge.source] ??= []).push({id: edge.target, rule: edge.rule});
+}
+
+const favorites = ["Dragonfire", "Bonker", "JoesDagger", "CursedDoll", "SoulHarvester", "LightningOrb"];
+const ordered = Object.keys(nodes).sort((a, b) => {
+  const order = id => favorites.includes(id) ? favorites.indexOf(id) : nodes[id].kind === "event" ? 100 : 50;
+  return order(a) - order(b) || nodes[a].name.localeCompare(nodes[b].name);
+});
+let selected = nodes[decodeURIComponent(location.hash.slice(1))] ? decodeURIComponent(location.hash.slice(1)) : "Dragonfire";
+let mode = "incoming";
+let view = "overview";
+const manualLayouts = new Map();
+const foldedConditions = new Set(Object.keys(nodes).filter(id => nodes[id].kind === "event"));
+if (foldedConditions.has(selected)) selected = "Dragonfire";
+let page = 0;
+let routes = [];
+let pendingLayout;
+
+function loadLayout(snapshot) {
+  const validItem = id => Object.hasOwn(nodes, id) && !foldedConditions.has(id);
+  const pair = value => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+  const camera = snapshot?.camera;
+  if (snapshot?.format !== "megabonk-proc-map-layout" || snapshot.version !== 1 ||
+      !["overview", "diagram"].includes(snapshot.view) || !["incoming", "outgoing"].includes(snapshot.mode) ||
+      !validItem(snapshot.selected) || (snapshot.trace !== null && !validItem(snapshot.trace)) ||
+      typeof snapshot.showAllWires !== "boolean" || typeof snapshot.maximized !== "boolean" ||
+      typeof snapshot.filter !== "string" || !Number.isInteger(snapshot.page) || snapshot.page < 0 ||
+      !pair(camera?.center) || !(camera.scale >= .04 && camera.scale <= 2.75) ||
+      !Array.isArray(snapshot.positions)) throw new Error("This file is not a valid Proc Map layout.");
+  const restored = new Map();
+  for (const [key, entries] of snapshot.positions) {
+    if (typeof key !== "string" || !Array.isArray(entries)) throw new Error("Invalid layout positions.");
+    const offsets = new Map();
+    for (const [node, offset] of entries) {
+      if (typeof node !== "string" || !pair(offset)) throw new Error("Invalid node position.");
+      offsets.set(node, offset);
+    }
+    restored.set(key, offsets);
+  }
+  manualLayouts.clear();
+  for (const [key, offsets] of restored) manualLayouts.set(key, offsets);
+  view = snapshot.view;
+  mode = snapshot.mode;
+  selected = snapshot.selected;
+  byId("routeSearch").value = snapshot.filter;
+  pendingLayout = snapshot;
+  draw(snapshot.page);
+}
+
+function el(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  return element;
+}
+
+function icon(id) {
+  if (!nodes[id].icon) {
+    const mark = el("span", "icon glyph", nodes[id].kind === "event" ? "↳" : nodes[id].name[0]);
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  }
+  const image = el("img", "icon");
+  image.alt = "";
+  image.src = nodes[id].icon;
+  return image;
+}
+
+function drawPicker() {
+  const query = search.value.trim().toLocaleLowerCase();
+  const choices = ordered.filter(id => !foldedConditions.has(id) && nodes[id].name.toLocaleLowerCase().includes(query));
+  const list = byId("items");
+  list.replaceChildren();
+  if (!choices.length) list.append(el("p", "empty", "No matching items or effects."));
+  for (const id of choices) {
+    const button = el("button", "pick");
+    button.type = "button";
+    button.setAttribute("aria-current", String(selected === id));
+    button.append(icon(id), el("span", "", nodes[id].name));
+    button.addEventListener("click", () => {
+      if (view === "overview") {
+        selected = id;
+        history.replaceState(null, "", "#" + encodeURIComponent(id));
+        const chip = [...document.querySelectorAll(".diagram-node")].find(node => node.dataset.nodeId === id);
+        if (chip?.getAttribute("aria-pressed") === "false") chip.click();
+        drawPicker();
+      } else selectEffect(id);
+      list.querySelector("[aria-current=true]")?.focus();
+    });
+    list.append(button);
+  }
+}
+
+function selectEffect(id) {
+  selected = id;
+  if (view === "overview") view = "diagram";
+  history.replaceState(null, "", "#" + encodeURIComponent(id));
+  draw();
+}
+
+const onHitExcludedSources = {
+  GrandmasSecretTonic: ["CursedDoll", "Mirror"],
+  QuinsMask: ["CursedDoll", "JoesDagger"]
+};
+
+function links(direction, id, previous) {
+  const list = related[direction][id] ?? [];
+  if (id !== "OnHit") return list;
+  return list.filter(({id: adjacent}) => {
+    const [source, item] = direction === "incoming" ? [adjacent, previous] : [previous, adjacent];
+    return !onHitExcludedSources[item]?.includes(source);
+  });
+}
+
+function collectRoutes() {
+  const unique = new Map();
+  function walk(path, rules) {
+    const current = path.at(-1);
+    if (path.length > 1 && !foldedConditions.has(current)) {
+      const forward = mode === "incoming" ? path.toReversed() : path;
+      const steps = forward.filter(id => id === selected || !foldedConditions.has(id));
+      const key = steps.join("|");
+      if (!unique.has(key)) {
+        unique.set(key, {steps, paths:[],
+          label: steps.map(id => nodes[id].name).join(" → ")});
+      }
+      unique.get(key).paths.push(mode === "incoming" ? rules.toReversed() : rules);
+    }
+    for (const next of links(mode, current, path.at(-2))) {
+      if (!path.includes(next.id)) {
+        const source = mode === "incoming" ? next.id : current;
+        const target = mode === "incoming" ? current : next.id;
+        walk([...path, next.id], [...rules, {source, target, rule:next.rule}]);
+      }
+    }
+  }
+  walk([selected], []);
+  return [...unique.values()].sort((a, b) => a.steps.length - b.steps.length || a.label.localeCompare(b.label));
+}
+
+const wireKey = (source, target) => source + ">" + target;
+
+function conditionsOnNode(origin) {
+  const result = new Set();
+  function walk(current, path) {
+    if (!(related.incoming[current]?.length)) {
+      for (const {source, rule} of path) result.add(nodes[source].name + " — " + rule);
+      return;
+    }
+    const previous = path[0]?.target;
+    for (const {id, rule} of links("incoming", current, previous)) {
+      if (!foldedConditions.has(id) || path.some(step => step.source === id)) continue;
+      const edge = {source:id, target:current, rule};
+      if (!path.length) result.add(nodes[id].name + " — " + rule);
+      walk(id, [edge, ...path]);
+    }
+  }
+  walk(origin, []);
+  for (const {id, rule} of related.outgoing[origin] ?? [])
+    if (foldedConditions.has(id) && !related.outgoing[id]?.length)
+      result.add(nodes[id].name + " — " + rule);
+  return result;
+}
+
+function routeCard(route) {
+  const item = el("article", "route");
+  const chain = el("div", "chain");
+  chain.tabIndex = 0;
+  chain.setAttribute("aria-label", route.label);
+  route.steps.forEach((id, index) => {
+    if (index) {
+      const arrow = el("span", "arrow", "→");
+      arrow.setAttribute("aria-hidden", "true");
+      chain.append(arrow);
+    }
+    chain.append(stepNode(id));
+  });
+  const details = el("details", "route-notes");
+  details.append(el("summary", "", "Conditions"));
+  details.append(conditionList(route.paths));
+  item.append(chain, details);
+  return item;
+}
+
+function stepNode(id) {
+  const data = nodes[id];
+  const step = el("div", "step " + data.kind + (id === selected ? " selected" : ""));
+  const label = el("span", "", data.name);
+  if (data.coefficient) label.append(el("span", "tag", "Coeff. " + data.coefficient));
+  step.append(icon(id), label);
+  return step;
+}
+
+function conditionList(paths) {
+  const list = el("ul");
+  for (const path of paths) {
+    if (path.length === 1) {
+      list.append(el("li", "", path[0].rule));
+      continue;
+    }
+    const route = el("li");
+    const intermediates = path.slice(0, -1).map(step => nodes[step.target].name).join(" → ");
+    const steps = el("ol");
+    for (const step of path) steps.append(el("li", "", step.rule));
+    route.append(el("strong", "", "Via " + intermediates), steps);
+    list.append(route);
+  }
+  return list;
+}
+
+function installCanvasControls(viewport, stage, frameBounds) {
+  const toolbar = el("div", "canvas-tools");
+  const zoomLevel = el("output", "", "100%");
+  zoomLevel.setAttribute("aria-label", "Canvas zoom");
+  let x = 0, y = 0, scale = 1;
+  let restored = false;
+  let pan;
+
+  function update() {
+    stage.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
+    viewport.style.backgroundSize = 22 * scale + "px " + 22 * scale + "px";
+    viewport.style.backgroundPosition = x + "px " + y + "px";
+    zoomLevel.value = Math.round(scale * 100) + "%";
+  }
+  function frame(bounds = frameBounds()) {
+    const pad = 24;
+    const [left, top, right, bottom] = bounds;
+    const width = right - left, height = bottom - top;
+    scale = Math.max(0.04, Math.min(1.12,
+      (viewport.clientWidth - 2 * pad) / width, (viewport.clientHeight - 2 * pad) / height));
+    x = (viewport.clientWidth - width * scale) / 2 - left * scale;
+    y = (viewport.clientHeight - height * scale) / 2 - top * scale;
+    update();
+  }
+  function zoom(factor, px = viewport.clientWidth / 2, py = viewport.clientHeight / 2) {
+    const next = Math.max(0.04, Math.min(2.75, scale * factor));
+    x = px - (px - x) * next / scale;
+    y = py - (py - y) * next / scale;
+    scale = next;
+    update();
+  }
+  function tool(label, title, run) {
+    const button = el("button", "", label);
+    button.type = "button";
+    button.title = title;
+    button.setAttribute("aria-label", title);
+    button.addEventListener("click", run);
+    return button;
+  }
+  toolbar.append(tool("Frame All", "Frame all nodes (Home)", () => frame()),
+    tool("−", "Zoom out", () => zoom(1 / 1.22)),
+    zoomLevel, tool("+", "Zoom in", () => zoom(1.22)),
+    el("span", "hint", "Middle mouse pans · Wheel zooms"));
+  viewport.addEventListener("wheel", event => {
+    event.preventDefault();
+    const bounds = viewport.getBoundingClientRect();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
+    zoom(Math.exp(-event.deltaY * unit * 0.0018), event.clientX - bounds.left, event.clientY - bounds.top);
+  }, {passive: false});
+  viewport.addEventListener("keydown", event => {
+    if (event.key !== "Home") return;
+    event.preventDefault();
+    frame();
+  });
+  viewport.addEventListener("pointerdown", event => {
+    if (pan || (event.button !== 1 &&
+        (event.pointerType !== "touch" || event.target.closest("button,.wire-target,.node-header")))) return;
+    event.preventDefault();
+    viewport.focus({preventScroll: true});
+    pan = {id: event.pointerId, startX: event.clientX - x, startY: event.clientY - y};
+    viewport.setPointerCapture(event.pointerId);
+    viewport.dataset.panning = "true";
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (pan?.id !== event.pointerId) return;
+    x = event.clientX - pan.startX;
+    y = event.clientY - pan.startY;
+    update();
+  });
+  viewport.addEventListener("lostpointercapture", event => {
+    if (pan?.id !== event.pointerId) return;
+    pan = undefined;
+    delete viewport.dataset.panning;
+  });
+  viewport.addEventListener("auxclick", event => {
+    if (event.button === 1) event.preventDefault();
+  });
+  requestAnimationFrame(() => {
+    if (viewport.isConnected && !restored) frame();
+  });
+  function centerAfterResize(previousWidth, previousHeight) {
+    x += (viewport.clientWidth - previousWidth) / 2;
+    y += (viewport.clientHeight - previousHeight) / 2;
+    update();
+  }
+  function camera() {
+    return {scale, center:[(viewport.clientWidth / 2 - x) / scale, (viewport.clientHeight / 2 - y) / scale]};
+  }
+  function restoreCamera(state) {
+    restored = true;
+    scale = state.scale;
+    x = viewport.clientWidth / 2 - state.center[0] * scale;
+    y = viewport.clientHeight / 2 - state.center[1] * scale;
+    update();
+  }
+  return {toolbar, frame, centerAfterResize, camera, restoreCamera};
+}
+
+function diagramCard(visible) {
+  const incoming = mode === "incoming";
+  const makeNode = (id, parent) => ({id, depth: parent ? parent.depth + 1 : 0,
+    layoutKey: parent ? parent.layoutKey + "|" + id : id, children: new Map(), paths:new Map()});
+  const root = makeNode(selected);
+  let maxDepth = 0;
+  for (const route of visible) {
+    const steps = incoming ? route.steps.toReversed() : route.steps;
+    let parent = root;
+    for (const id of steps.slice(1)) {
+      if (!parent.children.has(id)) parent.children.set(id, makeNode(id, parent));
+      const child = parent.children.get(id);
+      const [source, target] = incoming ? [id, parent.id] : [parent.id, id];
+      for (const path of route.paths) {
+        const start = path.findIndex(rule => rule.source === source);
+        const end = path.findIndex((rule, index) => index >= start && rule.target === target);
+        if (start < 0 || end < start) continue;
+        const segment = path.slice(start, end + 1);
+        child.paths.set(segment.map(rule => wireKey(rule.source, rule.target)).join("|"), segment);
+      }
+      maxDepth = Math.max(maxDepth, child.depth);
+      parent = child;
+    }
+  }
+
+  const columnWidth = 252, rowHeight = 76, margin = 20;
+  const positions = [], connections = [];
+  let leaves = 0;
+  function layout(node) {
+    node.x = margin + (incoming ? maxDepth - node.depth : node.depth) * columnWidth;
+    const children = [...node.children.values()];
+    children.forEach(layout);
+    node.y = children.length
+      ? (children[0].y + children.at(-1).y) / 2
+      : margin + rowHeight * leaves++ + 44;
+    node.hasInput = incoming ? children.length > 0 : node.depth > 0;
+    node.hasOutput = incoming ? node.depth > 0 : children.length > 0;
+    positions.push(node);
+    for (const child of children) {
+      const [from, to] = incoming ? [child, node] : [node, child];
+      connections.push({from, to, paths:[...child.paths.values()]});
+    }
+  }
+  layout(root);
+  return drawGraph(positions, connections, 2 * margin + 164 + maxDepth * columnWidth,
+    2 * margin + rowHeight * leaves);
+}
+
+function isReturnEdge(source, target) {
+  if (source === "EchoShard") return target === "Xp";
+  if (source === "OverpoweredLamp") return target === "OnHit";
+  if (source === "SoulHarvester" || source === "HolyBook")
+    return ["OnHit", "PreHit", "Crit", "Kill"].includes(target);
+  return source.startsWith("Glove") && (target === "PreHit" || target === "Crit");
+}
+
+function overviewCard() {
+  const ids = Object.keys(nodes);
+  const incoming = new Map(ids.map(id => [id, []]));
+  const outgoing = new Map(ids.map(id => [id, []]));
+  const edges = graph.edges.map(edge => ({
+    ...edge,
+    feedback: isReturnEdge(edge.source, edge.target)
+  }));
+  for (const {source, target, feedback} of edges) {
+    if (feedback) continue;
+    outgoing.get(source).push(target);
+    incoming.get(target).push(source);
+  }
+
+  // Rank the forward chains by their longest path from a starting trigger.
+  const rank = new Map();
+  const pending = new Map(ids.map(id => [id, incoming.get(id).length]));
+  const ready = ids.filter(id => pending.get(id) === 0);
+  for (const id of ready) rank.set(id, 0);
+  for (const id of ready) {
+    for (const target of outgoing.get(id)) {
+      rank.set(target, Math.max(rank.get(target) ?? 0, rank.get(id) + 1));
+      pending.set(target, pending.get(target) - 1);
+      if (!pending.get(target)) ready.push(target);
+    }
+  }
+  const finalRank = Math.max(...rank.values()) + 1;
+  const stages = Array.from({length: finalRank + 1}, () => []);
+  for (const id of ids) {
+    if (foldedConditions.has(id)) continue;
+    const stage = outgoing.get(id).length ? rank.get(id) ?? finalRank : finalRank;
+    stages[stage].push(id);
+  }
+
+  // Bring neighboring nodes toward the same row without changing their stage.
+  const row = new Map();
+  function setRows(stage) {
+    stage.forEach((id, index) => row.set(id, (index + .5) / stage.length));
+  }
+  stages.forEach(setRows);
+  function orderByNeighbors(stage, neighbors) {
+    const center = new Map(stage.map(id => {
+      const connected = neighbors.get(id).filter(other => row.has(other));
+      return [id, connected.length
+        ? connected.reduce((sum, other) => sum + row.get(other), 0) / connected.length
+        : row.get(id)];
+    }));
+    stage.sort((a, b) => center.get(a) - center.get(b));
+    setRows(stage);
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    for (const stage of stages) orderByNeighbors(stage, incoming);
+    for (let i = stages.length - 1; i >= 0; i--) orderByNeighbors(stages[i], outgoing);
+  }
+
+  const rowsFor = (stage, index) =>
+    index > 0 && index < finalRank && stage.length > 12 ? Math.ceil(stage.length / 2) : stage.length;
+  const maxRows = Math.max(...stages.map(rowsFor));
+  const rowHeight = 78, spacing = 232, margin = 40;
+  const labels = [];
+  const positions = new Map();
+  let x = margin;
+  for (const [index, stage] of stages.entries()) {
+    if (!stage.length) continue;
+    if (!index) labels.push({label: "Starting triggers", x});
+    if (index === 1) labels.push({label: "Proc chains", x});
+    if (index === finalRank) labels.push({label: "Final effects", x});
+    const rows = rowsFor(stage, index);
+    for (const [i, id] of stage.entries()) {
+      positions.set(id, {id, x: x + Math.floor(i / rows) * spacing,
+        y: 100 + (i % rows + (maxRows - rows) / 2) * rowHeight,
+        hasInput: false, hasOutput: false});
+    }
+    x += Math.ceil(stage.length / rows) * spacing;
+  }
+  const connections = new Map();
+  const edgesFrom = new Map(ids.map(id => [id, []]));
+  for (const edge of edges) edgesFrom.get(edge.source).push(edge);
+  function project(source, path) {
+    const {source:previous, target} = path.at(-1);
+    if (foldedConditions.has(target)) {
+      const allowed = new Set(links("outgoing", target, previous).map(edge => edge.id));
+      for (const edge of edgesFrom.get(target)) {
+        if (allowed.has(edge.target) && edge.target !== source && !path.some(step => step.target === edge.target))
+          project(source, [...path, edge]);
+      }
+      return;
+    }
+    const from = positions.get(source), to = positions.get(target);
+    from.hasOutput = to.hasInput = true;
+    const key = wireKey(source, target);
+    if (!connections.has(key)) connections.set(key, {from, to, paths:[], feedback:false});
+    const connection = connections.get(key);
+    connection.paths.push(path);
+    connection.feedback ||= path.some(step => step.feedback) || from.x > to.x;
+  }
+  for (const edge of edges) if (!foldedConditions.has(edge.source)) project(edge.source, [edge]);
+  const width = x - spacing + 164 + margin;
+  return drawGraph([...positions.values()], [...connections.values()], width, 79 + maxRows * rowHeight, labels);
+}
+
+function installNodeEditing(viewport, stage, chips, controls, editLayout, applyMove, resetLayout) {
+  const {toolbar, frame} = controls;
+  const tools = el("div", "node-tools");
+  const count = el("output");
+  count.setAttribute("aria-label", "Selected nodes");
+  const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  overlay.setAttribute("class", "selection-outline");
+  overlay.setAttribute("aria-hidden", "true");
+  viewport.append(overlay);
+  const entries = [...chips];
+  const chosen = new Set();
+  const buttons = new Map();
+  let selectionTool = "pointer", oneShot = false, brush = 32;
+  let gesture, pointer, suppressClick = false;
+
+  function button(label, shortcut, action) {
+    const element = el("button", "", label);
+    element.type = "button";
+    element.title = shortcut;
+    element.addEventListener("click", action);
+    tools.append(element);
+    return element;
+  }
+  function tool(name, temporary = false) {
+    selectionTool = name;
+    oneShot = temporary;
+    viewport.dataset.selectTool = name;
+    overlay.replaceChildren();
+    for (const [id, control] of buttons) control.setAttribute("aria-pressed", String(id === name));
+    viewport.focus({preventScroll:true});
+  }
+  for (const [id, label, shortcut] of [
+    ["pointer", "Select", "Click or drag a node"],
+    ["box", "Box", "Box select (B)"],
+    ["circle", "Circle", "Circle select (C), wheel adjusts radius"],
+    ["lasso", "Lasso", "Lasso select (Ctrl+Alt+left drag)"]
+  ]) buttons.set(id, button(label, shortcut, () => {
+    finish(false);
+    tool(id);
+  }));
+  buttons.get("pointer").setAttribute("aria-pressed", "true");
+  button("Move", "Move selection (G). X/Y locks the axis, Ctrl snaps, Shift slows", () => {
+    viewport.focus({preventScroll:true});
+    if (!gesture && chosen.size) startMove(null, "move");
+  });
+  button("Align", "Align and space selected nodes (Shift+=)", alignChosen);
+  button("Frame Selected", "Frame selected nodes (Numpad .)", () => frameChosen());
+  button("Reset Layout", "Reset this graph to its automatic layout", () => {
+    finish(false);
+    resetLayout();
+    frame();
+  });
+  toolbar.append(tools, count);
+  updateSelection();
+
+  function updateSelection() {
+    for (const [node, chip] of entries) chip.classList.toggle("editing-selected", chosen.has(node));
+    count.value = chosen.size ? chosen.size + " selected" : "";
+  }
+  function coordinates(event) {
+    const bounds = viewport.getBoundingClientRect();
+    return [event.clientX - bounds.left - viewport.clientLeft, event.clientY - bounds.top - viewport.clientTop];
+  }
+  function frameChosen() {
+    if (!chosen.size) return;
+    const members = [...chosen];
+    frame([Math.min(...members.map(node => node.x)), Math.min(...members.map(node => node.y - 41)),
+      Math.max(...members.map(node => node.x + 164)), Math.max(...members.map(node => node.y + 17))]);
+  }
+  function alignChosen() {
+    const members = [...chosen];
+    if (members.length < 2 || gesture) return;
+    const spread = axis => Math.max(...members.map(node => node[axis])) - Math.min(...members.map(node => node[axis]));
+    const horizontal = spread("x") >= spread("y");
+    const along = horizontal ? "x" : "y", across = horizontal ? "y" : "x";
+    members.sort((a, b) => a[along] - b[along]);
+    const start = members[0][along];
+    const interval = Math.max(horizontal ? 182 : 73, spread(along) / (members.length - 1));
+    const row = members.reduce((sum, node) => sum + node[across], 0) / members.length;
+    applyMove(members.map((node, i) =>
+      horizontal ? [node, start + i * interval, row] : [node, row, start + i * interval]));
+    editLayout(members);
+  }
+  function startMove(event, kind) {
+    const original = [...chosen].map(node => [node, node.x, node.y]);
+    const [anchor] = original;
+    const bounds = viewport.getBoundingClientRect();
+    const rectangle = chips.get(anchor[0]).getBoundingClientRect();
+    const center = [rectangle.left + rectangle.width / 2 - bounds.left - viewport.clientLeft,
+      rectangle.top + rectangle.height / 2 - bounds.top - viewport.clientTop];
+    gesture = {kind, original, id:event?.pointerId, origin:event ? coordinates(event) : pointer ?? center,
+      center:[original.reduce((sum, [, x]) => sum + x, 0) / original.length,
+        original.reduce((sum, [, , y]) => sum + y, 0) / original.length],
+      axis:null, changed:false, moved:false, modifiers:event};
+    if (event) {
+      gesture.capture = event.target.closest(".diagram-node");
+      gesture.capture.setPointerCapture(event.pointerId);
+    }
+    else viewport.dataset.moving = "";
+  }
+  function transform(event) {
+    const {original, origin, axis, kind, center} = gesture;
+    const scale = stage.getBoundingClientRect().width / parseFloat(stage.style.width);
+    const speed = event.shiftKey ? .1 : 1;
+    let dx = (pointer[0] - origin[0]) * speed / scale;
+    let dy = (pointer[1] - origin[1]) * speed / scale;
+    if (Math.hypot(pointer[0] - origin[0], pointer[1] - origin[1]) >= 3) gesture.moved = true;
+    if (gesture.id !== undefined && !gesture.moved) return;
+    if (event.ctrlKey && kind === "move") {
+      const [, x, y] = original[0];
+      dx = Math.round((x + dx) / 22) * 22 - x;
+      dy = Math.round((y - 41 + dy) / 22) * 22 - (y - 41);
+    }
+    if (axis === "x") dy = 0;
+    if (axis === "y") dx = 0;
+    const angle = (dx + dy) * .012;
+    const factor = Math.max(.05, 1 + (dx + dy) * .007);
+    const updates = original.map(([node, x, y]) => {
+      const a = x - center[0], b = y - center[1];
+      if (kind === "rotate") return [node, center[0] + a * Math.cos(angle) - b * Math.sin(angle),
+        center[1] + a * Math.sin(angle) + b * Math.cos(angle)];
+      if (kind === "scale") return [node, center[0] + a * (axis === "y" ? 1 : factor),
+        center[1] + b * (axis === "x" ? 1 : factor)];
+      return [node, x + dx, y + dy];
+    });
+    gesture.changed = true;
+    viewport.dataset.moving = "";
+    applyMove(updates);
+  }
+  function shape(tag, attrs) {
+    const graphic = document.createElementNS(overlay.namespaceURI, tag);
+    for (const [key, value] of Object.entries(attrs)) graphic.setAttribute(key, value);
+    overlay.replaceChildren(graphic);
+  }
+  function insidePolygon(x, y, points) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [a, b] = points[i], [c, d] = points[j];
+      if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) inside = !inside;
+    }
+    return inside;
+  }
+  function applySelection(matches, pick) {
+    chosen.clear();
+    if (pick.mode !== "replace") for (const node of pick.original) chosen.add(node);
+    for (const node of matches) {
+      if (pick.mode === "subtract") chosen.delete(node);
+      else chosen.add(node);
+    }
+    updateSelection();
+  }
+  function sweep(from, to, kind, points) {
+    const bounds = viewport.getBoundingClientRect();
+    const offsetX = bounds.left + viewport.clientLeft, offsetY = bounds.top + viewport.clientTop;
+    const minX = Math.min(from[0], to[0]), maxX = Math.max(from[0], to[0]);
+    const minY = Math.min(from[1], to[1]), maxY = Math.max(from[1], to[1]);
+    return entries.filter(([, chip]) => {
+      const rect = chip.getBoundingClientRect();
+      const left = rect.left - offsetX, right = rect.right - offsetX;
+      const top = rect.top - offsetY, bottom = rect.bottom - offsetY;
+      if (kind === "box") return right >= minX && left <= maxX && bottom >= minY && top <= maxY;
+      if (kind === "lasso") return insidePolygon((left + right) / 2, (top + bottom) / 2, points);
+      const dx = to[0] - Math.max(left, Math.min(right, to[0]));
+      const dy = to[1] - Math.max(top, Math.min(bottom, to[1]));
+      return dx * dx + dy * dy <= brush * brush;
+    }).map(([node]) => node);
+  }
+  function sketch() {
+    const [x, y] = pointer;
+    if (gesture?.kind === "box") {
+      const [a, b] = gesture.origin;
+      shape("rect", {x:Math.min(a, x), y:Math.min(b, y), width:Math.abs(x-a), height:Math.abs(y-b)});
+    } else if (gesture?.kind === "lasso") {
+      gesture.points.push(pointer);
+      shape("polygon", {points:gesture.points.map(point => point.join(",")).join(" ")});
+    } else if (selectionTool === "circle") {
+      shape("circle", {cx:x, cy:y, r:brush});
+      if (gesture?.kind === "circle") {
+        const start = gesture.last ?? pointer;
+        const distance = Math.hypot(x - start[0], y - start[1]);
+        const samples = Math.max(1, Math.ceil(distance / brush));
+        for (let i = 1; i <= samples; i++) {
+          const to = [start[0] + (x - start[0]) * i / samples, start[1] + (y - start[1]) * i / samples];
+          for (const node of sweep(start, to, "circle")) gesture.hits.add(node);
+        }
+        gesture.last = pointer;
+        applySelection(gesture.hits, gesture);
+      }
+    }
+  }
+  function finish(commit) {
+    if (!gesture) return;
+    const current = gesture;
+    gesture = undefined;
+    delete viewport.dataset.moving;
+    suppressClick ||= !!current.moved;
+    if (current.original instanceof Set) {
+      if (!commit) applySelection(current.original, {mode:"replace"});
+      else if (current.kind !== "circle") applySelection(sweep(current.origin, pointer, current.kind, current.points), current);
+      if (oneShot && current.kind === "box") tool("pointer");
+      overlay.replaceChildren();
+    } else if (current.changed) {
+      if (commit) editLayout(current.original.map(([node]) => node));
+      else applyMove(current.original);
+    } else if (commit && current.subtractOnClick) {
+      chosen.delete(current.subtractOnClick);
+      updateSelection();
+    } else if (commit && current.selectOnClick) {
+      chosen.clear();
+      chosen.add(current.selectOnClick);
+      updateSelection();
+    }
+    const capture = current.capture ?? viewport;
+    if (current.id !== undefined && capture.hasPointerCapture(current.id)) capture.releasePointerCapture(current.id);
+  }
+
+  viewport.addEventListener("pointerdown", event => {
+    if (event.target.closest(".graph-detail")) return;
+    pointer = coordinates(event);
+    suppressClick = false;
+    if (gesture && gesture.id === undefined) {
+      if (event.button === 0 || event.button === 2) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        suppressClick = true;
+        finish(event.button === 0);
+      }
+      return;
+    }
+    if (event.button !== 0 || gesture) return;
+    const chip = event.target.closest(".diagram-node");
+    const entry = chip && entries.find(([, element]) => element === chip);
+    const shortcutLasso = event.ctrlKey && event.altKey;
+    if (selectionTool !== "pointer" || shortcutLasso) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      viewport.focus({preventScroll:true});
+      suppressClick = true;
+      const kind = shortcutLasso ? "lasso" : selectionTool;
+      const mode = (oneShot && event.shiftKey || event.ctrlKey && !shortcutLasso) ? "subtract"
+        : (event.shiftKey || oneShot || shortcutLasso) ? "add" : "replace";
+      gesture = {kind, mode, id:event.pointerId, origin:pointer, points:[pointer], original:new Set(chosen), hits:new Set()};
+      viewport.setPointerCapture(event.pointerId);
+      sketch();
+    } else if (entry) {
+      const [node] = entry;
+      const canDrag = !event.shiftKey && !event.target.closest(".socket") && (!event.ctrlKey || chosen.has(node));
+      if (canDrag && event.ctrlKey) {
+        suppressClick = true;
+      } else if (event.shiftKey || event.ctrlKey) {
+        if (chosen.has(node)) chosen.delete(node);
+        else if (!event.ctrlKey) chosen.add(node);
+        suppressClick = true;
+      } else if (!chosen.has(node)) {
+        chosen.clear();
+        chosen.add(node);
+      }
+      updateSelection();
+      chip.focus({preventScroll:true});
+      if (canDrag) {
+        event.preventDefault();
+        startMove(event, "move");
+        if (event.ctrlKey) gesture.subtractOnClick = node;
+        else if (chosen.size > 1) gesture.selectOnClick = node;
+      }
+    } else if (!event.target.closest(".wire-target")) {
+      chosen.clear();
+      updateSelection();
+      viewport.focus({preventScroll:true});
+    }
+  }, true);
+  viewport.addEventListener("pointermove", event => {
+    pointer = coordinates(event);
+    if (!gesture) {
+      if (selectionTool === "circle") sketch();
+      return;
+    }
+    if (gesture.id !== undefined && gesture.id !== event.pointerId) return;
+    if (gesture.original instanceof Set) sketch();
+    else {
+      gesture.modifiers = event;
+      transform(event);
+    }
+  });
+  viewport.addEventListener("pointerup", event => {
+    if (gesture?.id !== event.pointerId) return;
+    suppressClick ||= gesture.moved === true;
+    finish(true);
+  });
+  for (const type of ["pointercancel", "lostpointercapture"]) viewport.addEventListener(type, event => {
+    if (gesture?.id === event.pointerId) finish(false);
+  });
+  viewport.addEventListener("click", event => {
+    if (suppressClick && event.detail) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    const entry = entries.find(([, chip]) => chip === event.target.closest(".diagram-node"));
+    if (entry && !event.detail) {
+      chosen.clear();
+      chosen.add(entry[0]);
+      updateSelection();
+    }
+  }, true);
+  viewport.addEventListener("contextmenu", event => {
+    if (!gesture && selectionTool === "pointer" && !suppressClick) return;
+    event.preventDefault();
+    finish(false);
+    tool("pointer");
+  });
+  viewport.addEventListener("wheel", event => {
+    if (selectionTool !== "circle") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    pointer = coordinates(event);
+    brush = Math.max(10, Math.min(160, brush + (event.deltaY > 0 ? -5 : 5)));
+    sketch();
+  }, {capture:true, passive:false});
+  viewport.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (key === "escape") {
+      finish(false);
+      tool("pointer");
+    } else if (gesture && !(gesture.original instanceof Set)) {
+      if (key === "enter") finish(true);
+      else if (key === "x" || key === "y") {
+        gesture.axis = gesture.axis === key ? null : key;
+        if (pointer) transform(gesture.modifiers ?? event);
+      } else if (key === "control" || key === "shift") {
+        if (pointer) transform(event);
+      } else return;
+    } else if (key === "enter" && selectionTool !== "pointer") {
+      finish(true);
+      tool("pointer");
+    } else if (key === "w" && !event.ctrlKey) {
+      const cycle = ["pointer", "box", "circle", "lasso"];
+      tool(cycle[(cycle.indexOf(selectionTool) + 1) % cycle.length]);
+    } else if (key === "b" && !event.ctrlKey) tool("box", true);
+    else if (key === "c" && !event.ctrlKey) tool("circle", true);
+    else if (key === "a" && !event.ctrlKey) {
+      chosen.clear();
+      if (!event.altKey) for (const [node] of entries) chosen.add(node);
+      updateSelection();
+    } else if (key === "i" && event.ctrlKey) {
+      for (const [node] of entries) {
+        if (chosen.has(node)) chosen.delete(node);
+        else chosen.add(node);
+      }
+      updateSelection();
+    } else if (event.code === "NumpadDecimal") frameChosen();
+    else if (event.code === "Equal" && event.shiftKey) alignChosen();
+    else if (["g", "r", "s"].includes(key) && !event.ctrlKey && chosen.size) {
+      tool("pointer");
+      startMove(null, {g:"move", r:"rotate", s:"scale"}[key]);
+    } else return;
+    event.preventDefault();
+  });
+  viewport.addEventListener("keyup", event => {
+    if (gesture && !(gesture.original instanceof Set) && pointer && (event.key === "Control" || event.key === "Shift")) transform(event);
+  });
+}
+
+function drawGraph(positions, connections, width, height, labels = []) {
+  const overview = labels.length > 0;
+  const restoring = pendingLayout;
+  pendingLayout = undefined;
+  const layoutId = overview ? "overview" : mode + ":" + selected;
+  const offsets = manualLayouts.get(layoutId) ?? new Map();
+  const original = new Map(positions.map(node => [node, [node.x, node.y]]));
+  const key = node => node.layoutKey ?? node.id;
+  for (const node of positions) {
+    const offset = offsets.get(key(node));
+    if (offset) {
+      node.x += offset[0];
+      node.y += offset[1];
+    }
+  }
+  const result = el("div", "node-view");
+  const viewport = el("div", "diagram-scroll");
+  viewport.tabIndex = 0;
+  viewport.setAttribute("aria-label", "Proc map. Drag nodes or press G to move a selection. B selects by box and C selects by circle.");
+  const stage = el("div", "diagram-stage");
+  stage.style.width = width + "px";
+  stage.style.height = height + "px";
+  function svg(tag, attributes) {
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) shape.setAttribute(key, value);
+    return shape;
+  }
+  const lines = svg("svg", {class: "diagram-lines", width, height});
+  const definitions = svg("defs", {});
+  const marker = svg("marker", {id: "tip", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6,
+    markerHeight: 6, orient: "auto"});
+  marker.append(svg("polygon", {points: "0,0 10,5 0,10", fill: "context-stroke"}));
+  definitions.append(marker);
+  lines.append(definitions);
+  stage.append(lines);
+  const overviewHint = "Click an item to see what triggers it and what it can trigger. Right-click an item or click a wire for conditions.";
+  const note = el("div", "connection-note", overview ? overviewHint : "Click a wire to see its trigger conditions.");
+  note.setAttribute("aria-live", "polite");
+  let activeWire, activeTarget, highlightedNode, showAllWires = false;
+  let detailAnchor;
+  const chips = new Map();
+  const wires = [];
+  const linked = new Map(positions.map(node => [node, []]));
+  const detail = el("section", "graph-detail");
+  detail.hidden = true;
+  detail.setAttribute("aria-label", "Graph conditions");
+  function clearWire() {
+    activeWire?.classList.remove("active");
+    activeTarget?.setAttribute("aria-pressed", "false");
+  }
+  function closeDetail(restoreFocus = false) {
+    if (detail.hidden) return;
+    detail.hidden = true;
+    clearWire();
+    if (restoreFocus) detailAnchor?.focus({preventScroll:true});
+    detailAnchor = undefined;
+  }
+  function openDetail(anchor, title, content, event, point) {
+    detailAnchor = anchor;
+    const close = el("button", "", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close graph conditions");
+    close.addEventListener("click", () => closeDetail(true));
+    const head = el("div", "graph-detail-head");
+    head.append(el("strong", "", title), close);
+    detail.replaceChildren(head, ...content);
+    detail.hidden = false;
+    detail.scrollTop = 0;
+    const canvas = viewport.getBoundingClientRect();
+    const bounds = anchor.getBoundingClientRect();
+    const x = (point?.x ?? bounds.right) - canvas.left;
+    const y = (point?.y ?? bounds.top) - canvas.top;
+    const pad = 8;
+    const placeRight = x + 12 + detail.offsetWidth <= viewport.clientWidth - pad;
+    detail.style.left = Math.max(pad, Math.min(viewport.clientWidth - detail.offsetWidth - pad,
+      placeRight ? x + 12 : (point ? x : bounds.left - canvas.left) - detail.offsetWidth - 12)) + "px";
+    detail.style.top = Math.max(pad, Math.min(y, viewport.clientHeight - detail.offsetHeight - pad)) + "px";
+    if (event.type === "keydown") close.focus({preventScroll:true});
+  }
+  viewport.addEventListener("pointerdown", event => {
+    if (!event.target.closest(".graph-detail")) closeDetail();
+  }, true);
+  viewport.addEventListener("wheel", event => {
+    if (event.target.closest(".graph-detail")) event.stopImmediatePropagation();
+    else closeDetail();
+  }, {capture:true});
+  viewport.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !detail.hidden) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closeDetail(true);
+    } else if (detail.contains(event.target)) {
+      event.stopPropagation();
+    } else if (event.key === "Home") {
+      closeDetail();
+    }
+  }, true);
+  function wireGeometry(from, to) {
+    const start = from.x + 164;
+    const end = to.x - 3;
+    const feedback = end < start;
+    const bend = Math.max(36, (end - start) * .5);
+    const middleX = (start + end) / 2;
+    const middleY = (from.y + to.y) / 2 + (Math.abs(from.y - to.y) < 65 ? 30 : 0);
+    const path = feedback
+      ? `M${start},${from.y} C${start + 65},${from.y} ${middleX + 54},${middleY} ${middleX},${middleY}
+         S${end - 65},${to.y} ${end},${to.y}`
+      : "M" + start + "," + from.y + " C" + (start + bend) + "," + from.y + " " + (end - bend) + "," +
+        to.y + " " + end + "," + to.y;
+    return {path, feedback};
+  }
+  for (const {from, to, paths, feedback: returnEdge} of connections) {
+    const {path, feedback} = wireGeometry(from, to);
+    const wire = svg("g", {class: (returnEdge ?? feedback) ? "wire feedback" : "wire"});
+    if (paths.every(path => path.some(step => step.source === "OnHit" && step.target === "QuinsMask")))
+      wire.classList.add("unverified");
+    const label = nodes[from.id].name + " → " + nodes[to.id].name;
+    const target = svg("path", {class: "wire-target", d: path, role: "button", tabindex: 0,
+      "aria-label": "Conditions for " + label, "aria-pressed": "false"});
+    function showConditions(event) {
+      clearWire();
+      activeWire = wire;
+      activeTarget = target;
+      wire.classList.add("active");
+      target.setAttribute("aria-pressed", "true");
+      const point = event.type === "click" && event.detail > 0
+        ? {x:event.clientX, y:event.clientY}
+        : target.getPointAtLength(target.getTotalLength() / 2).matrixTransform(target.getScreenCTM());
+      openDetail(target, label, [conditionList(paths)], event, point);
+    }
+    target.addEventListener("click", showConditions);
+    target.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      showConditions(event);
+    });
+    const line = svg("path", {class: "wire-line", d: path, "marker-end": "url(#tip)", "aria-hidden": "true"});
+    wire.append(line, target);
+    lines.append(wire);
+    const entry = {from, to, wire, line, target, returnEdge};
+    wires.push(entry);
+    linked.get(from).push(entry);
+    linked.get(to).push(entry);
+  }
+  function applyMove(updates) {
+    const affected = new Set();
+    for (const [node, x, y] of updates) {
+      node.x = x;
+      node.y = y;
+      const chip = chips.get(node);
+      chip.style.left = x + "px";
+      chip.style.top = y - 41 + "px";
+      for (const wire of linked.get(node)) affected.add(wire);
+    }
+    for (const {from, to, wire, line, target, returnEdge} of affected) {
+      const {path, feedback} = wireGeometry(from, to);
+      wire.classList.toggle("feedback", returnEdge ?? feedback);
+      line.setAttribute("d", path);
+      target.setAttribute("d", path);
+    }
+  }
+  function savePositions(moved) {
+    for (const node of moved) {
+      const [x, y] = original.get(node);
+      offsets.set(key(node), [node.x - x, node.y - y]);
+    }
+    manualLayouts.set(layoutId, offsets);
+  }
+  function resetPositions() {
+    offsets.clear();
+    manualLayouts.delete(layoutId);
+    applyMove(positions.map(node => [node, ...original.get(node)]));
+  }
+  function updateTrace() {
+    const node = highlightedNode;
+    const incoming = new Set(), outgoing = new Set();
+    for (const {from, to, wire} of wires) {
+      const before = to === node, after = from === node;
+      if (before) incoming.add(from);
+      if (after) outgoing.add(to);
+      wire.classList.toggle("before", before);
+      wire.classList.toggle("after", after);
+      wire.classList.toggle("traced", before || after);
+      wire.classList.toggle("outside-trace", node ? !before && !after : !showAllWires);
+    }
+    for (const [position, chip] of chips) {
+      chip.classList.toggle("selected", position === node);
+      chip.classList.toggle("faded", !!node && position !== node && !incoming.has(position) && !outgoing.has(position));
+      chip.setAttribute("aria-pressed", String(position === node));
+    }
+    if (!node) {
+      note.textContent = overviewHint;
+      return;
+    }
+    const open = el("button", "", "Open focused map");
+    open.type = "button";
+    open.addEventListener("click", () => {
+      selectEffect(node.id);
+      document.querySelector('[data-view="diagram"]').focus();
+    });
+    const clear = el("button", "", "Clear trace");
+    clear.type = "button";
+    clear.addEventListener("click", () => {
+      highlight(node);
+      chips.get(node).focus({preventScroll:true});
+    });
+    const conditions = el("button", "", "Node conditions");
+    conditions.type = "button";
+    conditions.addEventListener("click", event => showNodeDetail(node, chips.get(node), event));
+    note.replaceChildren(el("strong", "", nodes[node.id].name), conditions, open, clear,
+      el("p", "", incoming.size + " triggers (blue) · " + outgoing.size + " triggered effects (orange)"));
+  }
+  function highlight(node) {
+    closeDetail();
+    highlightedNode = highlightedNode === node ? undefined : node;
+    updateTrace();
+  }
+  function showNodeDetail(node, chip, event) {
+    const data = nodes[node.id];
+    const content = [el("p", "", data.description)];
+    if (data.coefficient) content.push(el("p", "coefficient", "Outgoing coefficient " + data.coefficient));
+    const rules = conditionsOnNode(node.id);
+    if (rules.size) {
+      const list = el("ul");
+      for (const rule of rules) list.append(el("li", "", rule));
+      content.push(list);
+    }
+    if (data.evidence) {
+      const evidence = el("details");
+      evidence.append(el("summary", "", "Game code"), el("p", "", data.evidence));
+      content.push(evidence);
+    }
+    openDetail(chip, data.name, content, event);
+  }
+  for (const {label, x} of labels) {
+    const heading = el("div", "column-label", label);
+    heading.style.left = x + "px";
+    stage.append(heading);
+  }
+  for (const node of positions) {
+    const data = nodes[node.id];
+    const chip = el(overview ? "button" : "div",
+      "diagram-node " + data.kind + (!overview && node.id === selected ? " selected" : ""));
+    chip.dataset.nodeId = node.id;
+    const header = el("span", "node-header");
+    header.append(icon(node.id), el("span", "", data.name));
+    header.firstElementChild.draggable = false;
+    chip.title = data.name;
+    const body = el("span", "node-body");
+    body.append(el("span", "", node.hasInput ? "In" : ""),
+      el("span", "", data.coefficient ? "Coeff. " + data.coefficient : ""),
+      el("span", "", node.hasOutput ? "Out" : ""));
+    chip.append(header, body);
+    if (node.hasInput) chip.append(el("span", "socket input"));
+    if (node.hasOutput) chip.append(el("span", "socket output"));
+    chip.style.left = node.x + "px";
+    chip.style.top = node.y - 41 + "px";
+    chip.addEventListener("click", event => {
+      if (overview) highlight(node);
+      else {
+        closeDetail();
+        showNodeDetail(node, chip, event);
+      }
+    });
+    chip.addEventListener("contextmenu", event => {
+      if (viewport.hasAttribute("data-moving") ||
+          (viewport.dataset.selectTool && viewport.dataset.selectTool !== "pointer")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeDetail();
+      showNodeDetail(node, chip, event);
+    });
+    if (overview) {
+      chip.type = "button";
+      chip.setAttribute("aria-label", data.name);
+      chip.setAttribute("aria-pressed", "false");
+    } else {
+      chip.tabIndex = 0;
+      chip.setAttribute("aria-label", data.name);
+      chip.addEventListener("keydown", event => {
+        if (event.defaultPrevented || viewport.hasAttribute("data-moving") || viewport.dataset.selectTool && viewport.dataset.selectTool !== "pointer") return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          chip.click();
+        }
+      });
+    }
+    chips.set(node, chip);
+    stage.append(chip);
+  }
+  viewport.append(stage, detail);
+  const controls = installCanvasControls(viewport, stage, () => [
+    Math.min(0, ...positions.map(node => node.x - 16)),
+    Math.min(0, ...positions.map(node => node.y - 44)),
+    Math.max(width, ...positions.map(node => node.x + 180)),
+    Math.max(height, ...positions.map(node => node.y + 20))
+  ]);
+  controls.toolbar.addEventListener("click", () => closeDetail());
+  installNodeEditing(viewport, stage, chips, controls, savePositions, applyMove, resetPositions);
+  if (overview) {
+    const checkbox = el("input");
+    checkbox.type = "checkbox";
+    const label = el("label", "show-wires");
+    label.append(checkbox, "Show all wires");
+    checkbox.addEventListener("change", () => {
+      showAllWires = checkbox.checked;
+      highlightedNode = undefined;
+      closeDetail();
+      updateTrace();
+    });
+    controls.toolbar.append(label);
+    updateTrace();
+  }
+  const maximize = el("button", "", "Maximize");
+  maximize.type = "button";
+  maximize.dataset.maximize = "";
+  maximize.title = "Toggle maximized node view (Ctrl+Space)";
+  maximize.setAttribute("aria-label", "Maximize node view");
+  maximize.setAttribute("aria-pressed", "false");
+  maximize.setAttribute("aria-keyshortcuts", "Control+Space");
+  maximize.addEventListener("click", () => {
+    const {clientWidth, clientHeight} = viewport;
+    const expanded = result.classList.toggle("maximized");
+    maximize.textContent = expanded ? "Restore View" : "Maximize";
+    maximize.setAttribute("aria-pressed", String(expanded));
+    controls.centerAfterResize(clientWidth, clientHeight);
+    viewport.focus({preventScroll:true});
+  });
+  controls.toolbar.append(maximize);
+  const status = el("span");
+  status.setAttribute("role", "status");
+  const save = el("button", "", "Save Layout");
+  save.type = "button";
+  save.addEventListener("click", () => {
+    const layouts = new Map(manualLayouts);
+    const current = new Map(offsets);
+    for (const node of positions) {
+      const [x, y] = original.get(node);
+      const offset = [node.x - x, node.y - y];
+      if (offset[0] || offset[1]) current.set(key(node), offset);
+      else current.delete(key(node));
+    }
+    layouts.set(layoutId, current);
+    const snapshot = {
+      format:"megabonk-proc-map-layout", version:1, view, mode, selected, page,
+      filter:byId("routeSearch").value, trace:highlightedNode?.id ?? null, showAllWires,
+      maximized:result.classList.contains("maximized"), camera:controls.camera(),
+      positions:[...layouts].map(([id, offsets]) => [id, [...offsets]])
+    };
+    const file = new Blob([JSON.stringify(snapshot, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(file);
+    const link = el("a");
+    link.href = url;
+    link.download = "Megabonk-Proc-Map-Layout.json";
+    result.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status.textContent = "Layout exported";
+  });
+  const load = el("button", "", "Load Layout");
+  load.type = "button";
+  const input = el("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.hidden = true;
+  load.addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const [file] = input.files;
+    input.value = "";
+    if (!file) return;
+    try {
+      loadLayout(JSON.parse(await file.text()));
+    } catch (error) {
+      status.textContent = error instanceof SyntaxError ? "This file is not a valid Proc Map layout." : error.message;
+    }
+  });
+  controls.toolbar.append(save, load, input, status);
+  if (restoring) {
+    if (overview) {
+      showAllWires = restoring.showAllWires;
+      controls.toolbar.querySelector(".show-wires input").checked = showAllWires;
+      highlightedNode = positions.find(node => node.id === restoring.trace);
+      updateTrace();
+    }
+    requestAnimationFrame(() => {
+      if (!result.isConnected) return;
+      if (restoring.maximized) maximize.click();
+      controls.restoreCamera(restoring.camera);
+      status.textContent = "Layout loaded";
+    });
+  }
+  result.append(controls.toolbar, viewport, note);
+  return result;
+}
+
+function drawRoutes() {
+  const list = byId("routes");
+  const overview = view === "overview";
+  document.querySelector(".main").classList.toggle("overview", overview);
+  for (const button of document.querySelectorAll("[data-view]"))
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  byId("chainTitle").textContent = overview ? "Full proc map" :
+    mode === "incoming" ? "Chains ending here" : "Chains starting here";
+  list.classList.toggle("diagram", view !== "chains");
+  if (overview) {
+    const canvas = overviewCard();
+    list.replaceChildren(canvas);
+    byId("routeCount").textContent = canvas.querySelectorAll(".diagram-node").length + " nodes · " +
+      canvas.querySelectorAll(".wire").length + " connections";
+    byId("pager").hidden = true;
+    return;
+  }
+  const filter = byId("routeSearch").value.trim().toLocaleLowerCase();
+  const found = filter ? routes.filter(route => route.label.toLocaleLowerCase().includes(filter)) : routes;
+  const pageSize = view === "diagram" ? 8 : 12;
+  const pages = Math.max(1, Math.ceil(found.length / pageSize));
+  page = Math.min(page, pages - 1);
+  const visible = found.slice(page * pageSize, (page + 1) * pageSize);
+  list.replaceChildren(...(view === "diagram" ? [diagramCard(visible)] : visible.map(routeCard)));
+  if (!found.length) list.append(el("p", "empty", filter ? "No chains match that step." : "No chains were documented in this direction."));
+  const count = found.length.toLocaleString() + (found.length === 1 ? " chain" : " chains");
+  byId("routeCount").textContent = found.length
+    ? "Showing " + (page * pageSize + 1) + "–" + (page * pageSize + visible.length) + " of " + count
+    : count;
+  byId("pager").hidden = pages === 1;
+  byId("previous").disabled = page === 0;
+  byId("next").disabled = page === pages - 1;
+  byId("pageNumber").textContent = (page + 1) + " / " + pages;
+}
+
+function draw(restoredPage = 0) {
+  const data = nodes[selected];
+  drawPicker();
+  byId("target").replaceChildren(icon(selected), el("h2", "", data.name));
+  for (const button of document.querySelectorAll("[data-mode]"))
+    button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+  routes = collectRoutes();
+  page = restoredPage;
+  drawRoutes();
+}
+
+search.addEventListener("input", drawPicker);
+document.addEventListener("keydown", event => {
+  if (event.code !== "Space" || !event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+  const maximize = document.querySelector(".node-view [data-maximize]");
+  if (!maximize) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat) maximize.click();
+}, true);
+byId("routeSearch").addEventListener("input", () => { page = 0; drawRoutes(); });
+byId("previous").addEventListener("click", () => { page--; drawRoutes(); });
+byId("next").addEventListener("click", () => { page++; drawRoutes(); });
+for (const button of document.querySelectorAll("[data-mode]")) {
+  button.addEventListener("click", () => {
+    mode = button.dataset.mode;
+    draw();
+  });
+}
+for (const button of document.querySelectorAll("[data-view]")) {
+  button.addEventListener("click", () => {
+    view = button.dataset.view;
+    page = 0;
+    drawRoutes();
+  });
+}
+draw();
+</script>
+</html>
