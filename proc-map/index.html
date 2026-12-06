@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Megabonk Proc Map</title>
+<link rel="stylesheet" href="../viewers-nav.css">
 <style>
 :root{color-scheme:dark;--bg:#1d1d1d;--panel:#292929;--raised:#383838;--line:#414141;--text:#ededed;--muted:#ababab;--accent:#ff9d56;--soft:#d4d4d4;--wire:#a5b4c2}
 *{box-sizing:border-box}
@@ -124,6 +125,11 @@ summary{cursor:pointer}
 .empty{padding:11px}
 @media(max-width:680px){.layout{grid-template-columns:1fr}.picker{position:static}#items{max-height:128px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.canvas-tools .hint{display:none}.diagram-scroll{height:470px}}
 </style>
+<nav class="viewers-nav" aria-label="Megabonk viewers">
+  <a href="..">Megabonk Viewers</a>
+  <a href="../odds/">Red Ghost Power-Up Odds</a>
+  <a href="../proc-map/" aria-current="page">Proc Chain Viewer</a>
+</nav>
 <header>
   <h1>Megabonk Proc Map</h1>
   <p>Pick an effect to see how its proc chains connect.</p>

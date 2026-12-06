@@ -1,0 +1,25 @@
+.viewers-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.25rem;
+  padding: .7rem 1rem;
+  background: #202c26;
+  color: #eff3ec;
+  border-bottom: 1px solid #405249;
+  font: 500 .875rem/1.4 system-ui, sans-serif;
+}
+
+.viewers-nav a {
+  color: #ffd69f;
+  text-underline-offset: .16em;
+}
+
+.viewers-nav a[aria-current="page"] {
+  color: #eff3ec;
+  text-decoration: none;
+}
+
+.viewers-nav a:focus-visible {
+  outline: 2px solid #ffd69f;
+  outline-offset: 3px;
+}
