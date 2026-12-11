@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megabonk Research</title>
+<link rel="stylesheet" href="../viewers-nav.css">
+<style>
+:root { color-scheme: dark; background: #151b18; color: #eff3ec; font: 16px/1.6 system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 64rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 3.5rem) 4rem; }
+h1, h2, h3, h4 { line-height: 1.2; color: #ffdcad; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); }
+h2 { font-size: clamp(1.45rem, 4vw, 2rem); }
+section { margin-top: 3rem; padding-top: .5rem; border-top: 1px solid #405249; }
+a { color: #ffd69f; text-underline-offset: .16em; }
+a:focus-visible { outline: 2px solid #ffd69f; outline-offset: 3px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: #202c26; }
+th, td { padding: .45rem .75rem; border: 1px solid #405249; }
+th { background: #28382e; }
+code { overflow-wrap: anywhere; color: #ffdcad; }
+pre { padding: .75rem; background: #202c26; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<nav class="viewers-nav" aria-label="Megabonk viewers">
+  <a href="..">Megabonk Viewers</a>
+  <a href="../odds/">Red Ghost Power-Up Odds</a>
+  <a href="../proc-map/">Proc Chain Viewer</a>
+  <a href="./" aria-current="page">Research</a>
+</nav>
+<main>
+<h1>Megabonk Research</h1>
+<p>Breakpoints and formulas from the Windows builds we audited. Values can change with game updates.</p>
+<nav aria-label="Research topics"><ul>
+<li><a href="#attack-speed">Attack Speed and projectile breakpoints</a></li>
+<li><a href="#size-caps">Size and Duration breakpoints</a></li>
+<li><a href="#weapon-size">Weapon Size scaling</a></li>
+<li><a href="#elite-damage">Elite Damage and one-shot item stacks</a></li>
+</ul></nav>
+<section id="attack-speed"><h2>Attack Speed and projectile breakpoints</h2>
+<p>These values apply to the locally audited Megabonk build. Attack Speed is the total displayed player stat. Base speed is 100%.</p>
+<h3>Burst weapons</h3>
+<p><strong>Projectile breakpoint</strong> is the first whole projectile count where shot spacing stops shrinking at 100% Attack Speed. More projectiles can still add shots and lengthen the volley.</p>
+<p><strong>Attack Speed match</strong> is where the calculated break after the volley equals the 20 ms shot interval, assuming the shots have reached that physics floor. The calculated break can shrink further. Actual volley starts follow the game’s physics updates.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Weapon</th>
+<th style="text-align:right">Projectile breakpoint at 100% Attack Speed</th>
+<th style="text-align:right">Attack Speed match</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bananarang</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">4,000%</td>
+</tr>
+<tr>
+<td>Black Hole</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">5,000%</td>
+</tr>
+<tr>
+<td>Blood Magic</td>
+<td style="text-align:right">1, already at the spacing floor</td>
+<td style="text-align:right">7,500%</td>
+</tr>
+<tr>
+<td>Bone</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">2,000%</td>
+</tr>
+<tr>
+<td>Corrupted Sword</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">4,000%</td>
+</tr>
+<tr>
+<td>Dexecutioner</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">4,000%</td>
+</tr>
+<tr>
+<td>Dice</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">2,500%</td>
+</tr>
+<tr>
+<td>Firestaff</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">2,500%</td>
+</tr>
+<tr>
+<td>Flamewalker</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">No break after the volley</td>
+</tr>
+<tr>
+<td>Hero Sword</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">3,750%</td>
+</tr>
+<tr>
+<td>Katana</td>
+<td style="text-align:right">25</td>
+<td style="text-align:right">2,000%</td>
+</tr>
+<tr>
+<td>Lightning Staff</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">5,500%</td>
+</tr>
+<tr>
+<td>Mines</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">5,000%</td>
+</tr>
+<tr>
+<td>Poison Flask</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">4,000%</td>
+</tr>
+<tr>
+<td>Revolver</td>
+<td style="text-align:right">55</td>
+<td style="text-align:right">7,000%</td>
+</tr>
+<tr>
+<td>Scythe</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">4,250%</td>
+</tr>
+<tr>
+<td>Shotgun</td>
+<td style="text-align:right">Fixed at 2 shots. Attack Speed brings them to 20 ms apart at 2,500%.</td>
+<td style="text-align:right">5,000%</td>
+</tr>
+<tr>
+<td>Slutty Rocket</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">1,500%</td>
+</tr>
+<tr>
+<td>Sniper Rifle</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">5,000%</td>
+</tr>
+<tr>
+<td>Sword</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">3,750%</td>
+</tr>
+<tr>
+<td>Tornado</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">4,000%</td>
+</tr>
+<tr>
+<td>Wireless Dagger</td>
+<td style="text-align:right">55</td>
+<td style="text-align:right">2,500%</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Other weapons</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Weapon</th>
+<th>Projectile pattern</th>
+<th style="text-align:right">Attack Speed where the relevant timer reaches its floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aegis</td>
+<td>Shield charges</td>
+<td style="text-align:right">750% rearm, 7,500% shield-stack recovery</td>
+</tr>
+<tr>
+<td>Aura</td>
+<td>Continuous area damage</td>
+<td style="text-align:right">750%</td>
+</tr>
+<tr>
+<td>Axe</td>
+<td>Simultaneous projectiles</td>
+<td style="text-align:right">7,000%</td>
+</tr>
+<tr>
+<td>Bow</td>
+<td>Simultaneous projectiles</td>
+<td style="text-align:right">4,600%</td>
+</tr>
+<tr>
+<td>Chunkers</td>
+<td>Rotating projectiles</td>
+<td style="text-align:right">1,000% downtime</td>
+</tr>
+<tr>
+<td>Dragon’s Breath</td>
+<td>Continuous attack</td>
+<td style="text-align:right">200%</td>
+</tr>
+<tr>
+<td>Frostwalker</td>
+<td>Continuous area damage</td>
+<td style="text-align:right">About 2,083%</td>
+</tr>
+<tr>
+<td>Space Noodle</td>
+<td>Beam</td>
+<td style="text-align:right">5,000% recharge</td>
+</tr>
+</tbody>
+</table></div>
+<p>The shared simultaneous-fire path limits one attack to 80 emissions.</p>
+<h3>Timing formulas</h3>
+<p>With base weapon-local speed and the standard physics step, the shot interval is the largest of 20 ms, the base minimum interval divided by player Attack Speed, and the base burst window divided by both projectile count and player Attack Speed. The post-volley break is the base end cooldown divided by player Attack Speed.</p>
+</section>
+<section id="size-caps"><h2>Size and Duration breakpoints</h2>
+<p>These values are from the installed Windows build we audited. <strong>100% total global Size means 1×.</strong> A bonus of +100% takes the baseline from 100% to 200%.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Effect</th>
+<th style="text-align:right">Base radius at 100% Size</th>
+<th style="text-align:right">Maximum radius</th>
+<th style="text-align:right">Global Size to reach the cap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bush’s Bullseye</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right"><strong>40</strong></td>
+<td style="text-align:right"><strong>7× (700% total)</strong></td>
+</tr>
+<tr>
+<td>Dragonfire ground field</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right"><strong>12</strong></td>
+<td style="text-align:right"><strong>2× (200% total)</strong></td>
+</tr>
+<tr>
+<td>Spicy Meatball, one copy</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right"><strong>8</strong></td>
+<td style="text-align:right"><strong>2× (200% total)</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3>Targets to remember</h3>
+<ul>
+<li><strong>Dragonfire:</strong> 2× global Size is enough for its field radius. Field lifetime caps separately at <strong>3 seconds</strong>, reached at <strong>1.5× total Duration</strong>.</li>
+<li><strong>Bush:</strong> 7× global Size caps Bullseye. At 2× Size, Bullseye already reaches radius 15 and Dragonfire is capped. Bullseye continues growing from 2× to 7×.</li>
+<li><strong>Sniper:</strong> A weapon upgrade that only increases Sniper’s Size leaves Bullseye’s radius unchanged. Bullseye reads global player Size when the mark detonates, including when a Cursed Doll tick triggers it.</li>
+<li><strong>Noelle:</strong> Her passive contributes to resolved global Size before Dragonfire applies its cap. She reaches radius 12 with fewer Size upgrades.</li>
+</ul>
+<h3>Formulas and comparisons</h3>
+<p>With Size and Duration written as multipliers:</p>
+<ul>
+<li><strong>Bullseye radius:</strong> <code>min(40, 10 × (1 + 0.5 × (Size − 1)))</code>. Radius is <strong>10 / 15 / 25 / 40</strong> at <strong>1× / 2× / 4× / 7×</strong> Size.</li>
+<li><strong>Dragonfire radius:</strong> <code>clamp(6 × Size, 1, 12)</code>.</li>
+<li><strong>Dragonfire field lifetime:</strong> <code>clamp(2 × Duration, 1, 3)</code> seconds. This is the ground field lifetime.</li>
+<li><strong>Spicy Meatball radius:</strong> <code>clamp((3 + copies) × Size, 1, 8)</code>. More copies reach the same radius cap sooner.</li>
+</ul>
+<p>At their caps, Bullseye has <strong>5× Meatball’s radius</strong> and covers <strong>25× its circular ground area</strong>. Bullseye needs a marked enemy to be hit. Meatball rolls on eligible hits.</p>
+</section>
+<section id="weapon-size"><h2>Weapon Size scaling</h2>
+<p>Source build fingerprint: <code>4350a7ae</code>. The results below describe that audited Windows build.</p>
+<h3>Size pipeline</h3>
+<p>Native code gives the following pipeline:</p>
+<ol>
+<li>
+<p><code>attackSize = player SizeMultiplier * weapon SizeMultiplier</code>.</p>
+</li>
+<li>
+<p><code>attackSize</code> is clamped by <code>WeaponData.maxSizeMultiplier</code> when that weapon has a positive cap.</p>
+</li>
+<li>
+<p>Normal <code>WeaponAttack</code> prefabs calculate:</p>
+<p><code>localScale = 1 + projectileSizeMultiplier * (attackSize - 1)</code></p>
+</li>
+<li>
+<p><code>ProjectileBase.Set</code> calculates:</p>
+<p><code>collisionRadius = serializedBaseRadius * localScale</code></p>
+</li>
+</ol>
+<p>Thus a prefab multiplier of <code>1</code> receives the full Size stat. A multiplier of
+<code>0.15</code> receives only 15% of the extra Size above 1x for its ordinary projectile
+radius.</p>
+<p>Most ordinary attack prefabs use <code>projectileSizeMultiplier = 1</code>. The notable
+exceptions found in the current assets are Firestaff, Dice, and Poison Flask,
+which use <code>0.15</code>. Revolver has a 4x attack-size cap and Wireless Dagger has a
+3.5x cap; the other current <code>WeaponData</code> assets report no positive cap.</p>
+<p>Special attacks can bypass the ordinary projectile formula. Examples verified
+in native code:</p>
+<ul>
+<li>Poison Flask's explosion radius is <code>baseExplosionRadius * attackSize</code>, despite
+its flying flask using the 0.15 projectile multiplier.</li>
+<li>Space Noodle's beam width is directly proportional to <code>attackSize</code>.</li>
+<li>Dragon's Breath scales both its range and its visual/hitbox scale from
+<code>attackSize</code>, making its two-dimensional footprint approximately quadratic.</li>
+<li>Standard melee attacks scale their collision radius and their forward
+placement/reach. Dexecutioner's zone code also scales its cast distance.</li>
+<li>Scythe's empowered hit applies an additional big-hit size multiplier after
+its ordinary projectile radius has already been scaled.</li>
+</ul>
+<h3>Important serialized geometry</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Weapon</th>
+<th style="text-align:right">Base collision/range field</th>
+<th style="text-align:right">Prefab Size multiplier</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shotgun</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">1.00</td>
+<td>Cone cast</td>
+</tr>
+<tr>
+<td>Scythe</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">1.00</td>
+<td>Melee zone; larger empowered hit</td>
+</tr>
+<tr>
+<td>Sword</td>
+<td style="text-align:right">5.25</td>
+<td style="text-align:right">1.00</td>
+<td>Forward melee zone</td>
+</tr>
+<tr>
+<td>Hero/Corrupted Sword</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">1.00</td>
+<td>Moving melee projectile</td>
+</tr>
+<tr>
+<td>Axe</td>
+<td style="text-align:right">3.2</td>
+<td style="text-align:right">1.00</td>
+<td>Two outbound/returning projectiles</td>
+</tr>
+<tr>
+<td>Flamewalker</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1.00</td>
+<td>Persistent ground field</td>
+</tr>
+<tr>
+<td>Tornado</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1.00</td>
+<td>Moving persistent area</td>
+</tr>
+<tr>
+<td>Blood Magic</td>
+<td style="text-align:right">1.75</td>
+<td style="text-align:right">1.00</td>
+<td>Targeted projectile</td>
+</tr>
+<tr>
+<td>Katana</td>
+<td style="text-align:right">1.5</td>
+<td style="text-align:right">1.00</td>
+<td>Fast targeted melee zone</td>
+</tr>
+<tr>
+<td>Black Hole</td>
+<td style="text-align:right">1.5</td>
+<td style="text-align:right">1.00</td>
+<td>Persistent pull/damage area</td>
+</tr>
+<tr>
+<td>Bananarang</td>
+<td style="text-align:right">1.25</td>
+<td style="text-align:right">1.00</td>
+<td>Returning multi-hit projectile</td>
+</tr>
+<tr>
+<td>Dexecutioner</td>
+<td style="text-align:right">1.25 plus distance 12</td>
+<td style="text-align:right">1.00</td>
+<td>Long swept zone</td>
+</tr>
+<tr>
+<td>Bow</td>
+<td style="text-align:right">0.6</td>
+<td style="text-align:right">1.00</td>
+<td>Long piercing projectile</td>
+</tr>
+<tr>
+<td>Sniper</td>
+<td style="text-align:right">0.5</td>
+<td style="text-align:right">1.00</td>
+<td>Hitscan corridor</td>
+</tr>
+<tr>
+<td>Bone</td>
+<td style="text-align:right">0.5</td>
+<td style="text-align:right">1.00</td>
+<td>Bouncing projectile</td>
+</tr>
+<tr>
+<td>Wireless Dagger</td>
+<td style="text-align:right">0.3</td>
+<td style="text-align:right">1.00, capped at 3.5x</td>
+<td>Homing projectile</td>
+</tr>
+<tr>
+<td>Revolver</td>
+<td style="text-align:right">0.1</td>
+<td style="text-align:right">1.00, capped at 4x</td>
+<td>Six-shot targeted burst</td>
+</tr>
+<tr>
+<td>Firestaff</td>
+<td style="text-align:right">0.4 projectile, 5 explosion</td>
+<td style="text-align:right">0.15 projectile</td>
+<td>Exploding projectile</td>
+</tr>
+<tr>
+<td>Poison Flask</td>
+<td style="text-align:right">0.6 projectile, 5 explosion</td>
+<td style="text-align:right">0.15 projectile; full-size explosion</td>
+<td>Thrown AoE/DoT</td>
+</tr>
+<tr>
+<td>Dice</td>
+<td style="text-align:right">0.5 projectile, 5 explosion</td>
+<td style="text-align:right">0.15 projectile</td>
+<td>Thrown AoE</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Shotgun value participates in its cone-cast implementation and should not
+be interpreted as a conventional spherical bullet radius.</p>
+<h3>Rankings</h3>
+<h4>Best raw footprint scaling</h4>
+<ol>
+<li><strong>Dragon's Breath</strong>: both range and scale grow with Size. Its cone footprint
+gains in two dimensions, so it is the clearest mathematical winner for raw
+area growth.</li>
+<li><strong>Melee zone family (especially Dexecutioner and Sword)</strong>: Size increases
+both radius and effective forward reach, so their swept footprint grows much
+faster than a narrow projectile's collision tolerance.</li>
+<li><strong>Persistent circles/fields (Aura, Frostwalker, Flamewalker, Tornado, Black
+Hole)</strong>: circular area grows with the square of radius and persists for
+repeated checks. This is exceptionally efficient against dense crowds.</li>
+<li><strong>Scythe</strong>: the ordinary swing scales fully and its periodic empowered swing
+applies a second size multiplier. It has the largest peak melee coverage,
+though not on every attack.</li>
+</ol>
+<h4>Best practical use of Size</h4>
+<ol>
+<li><strong>Katana</strong>: best all-around conversion of added Size into useful hits. It has
+an uncapped full-size melee zone, targets the closest enemy, attacks on a
+short 0.9-second base cycle, has 11 base damage, a 0.95 proc coefficient,
+and supports multi-hit behavior. It wastes less enlarged area than slower or
+poorly aimed attacks.</li>
+<li><strong>Axe</strong>: two large 3.2-radius projectiles sweep space going out and returning.
+Added Size expands two long multi-hit paths, making it outstanding for crowd
+coverage, though its 0.7 proc coefficient and slower cycle reduce direct
+damage efficiency.</li>
+<li><strong>Dragon's Breath</strong>: probably the largest geometric gain, but its 2-second
+base cooldown, 3.5-second attack cycle, and 0.7 proc coefficient keep it from
+being the best total weapon.</li>
+<li><strong>Flamewalker/Tornado/Black Hole/Aura</strong>: excellent area efficiency, especially
+at high density, but lower base damage or proc coefficient means Size is
+primarily buying control and coverage rather than top single-target DPS.</li>
+<li><strong>Shotgun</strong>: Size improves the cone cast and closes coverage gaps, but its
+spread already supplies broad coverage. Projectile count and close-range
+overlap usually contribute more to its damage than further Size.</li>
+</ol>
+<h4>Poor Size investments</h4>
+<ul>
+<li><strong>Revolver and Wireless Dagger</strong> eventually hit explicit Size caps.</li>
+<li><strong>Firestaff, Dice, and Poison Flask</strong> enlarge their traveling projectile by
+only 15% of excess Size. Their explosions are more favorable, so this is not
+a complete 85% penalty to the entire attack.</li>
+<li><strong>Sniper, Bow, and other accurate/targeted narrow projectiles</strong> already hit
+their intended line or target; extra radius mostly improves tolerance and
+incidental multi-target coverage.</li>
+<li><strong>Lightning Staff</strong> has a serialized projectile radius of zero and does not
+obtain ordinary collision-radius value from Size; any benefit must come from
+its special lightning behavior rather than projectile geometry.</li>
+</ul>
+<h3>Overall weapon verdict</h3>
+<p>If one weapon must be selected from the current static data, <strong>Katana is the
+best general-purpose weapon</strong>. Its base damage cadence is about 12.22 raw
+damage per second before player modifiers (11 damage per 0.9-second attack
+cycle), near the top of the non-defensive roster, while its targeting,
+multi-hit behavior, high proc coefficient, and uncapped full Size scaling make
+that output unusually reliable.</p>
+<p>The situational alternatives are:</p>
+<ul>
+<li><strong>Shotgun</strong> for close-range/boss burst, because its internal cone/pellet logic
+is understated by the ScriptableObject's nominal <code>projectiles = 1</code>.</li>
+<li><strong>Axe</strong> for broad crowd coverage and repeated path intersections.</li>
+<li><strong>Dragon's Breath</strong> if the question is strictly which weapon turns Size into
+the largest footprint rather than which weapon is strongest overall.</li>
+</ul>
+<p>This overall verdict is an informed mechanical ranking, not a controlled DPS
+benchmark against identical enemy packs. Enemy density, upgrades, character
+passives, and the game's downstream proc budget can change the winner.</p>
+</section>
+<section id="elite-damage"><h2>Elite Damage and one-shot item stacks</h2>
+<p>These are the minimum stacks for <strong>one successful secondary hit to deal a full health bar on its own</strong>. The source and recipient are equal-max-HP elites with no armor or shields. The original Cursed Doll hit starts at 30% max HP. Joe’s Dagger starts at 2% max HP on a protected target such as a red ghost, with no weapon-specific post-execute multiplier.</p>
+<h3>Cursed Doll</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item or effect</th>
+<th style="text-align:right">1×</th>
+<th style="text-align:right">3.33×</th>
+<th style="text-align:right">50×</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Big Bonk, direct hit</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Lightning Orb</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Ice Cube</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Snek</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Slutty Cannon</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Dragonfire</td>
+<td style="text-align:right">4 overlaps</td>
+<td style="text-align:right">1 overlap</td>
+<td style="text-align:right">1 overlap</td>
+</tr>
+<tr>
+<td>Big Bonk splash</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Spicy Meatball</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Grandma’s Secret Tonic</td>
+<td style="text-align:right">Ineligible</td>
+<td style="text-align:right">Ineligible</td>
+<td style="text-align:right">Ineligible</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Joe’s Dagger</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item or effect</th>
+<th style="text-align:right">1×</th>
+<th style="text-align:right">3.33×</th>
+<th style="text-align:right">50×</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Big Bonk, direct hit</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Lightning Orb</td>
+<td style="text-align:right">125</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Ice Cube</td>
+<td style="text-align:right">125</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Snek</td>
+<td style="text-align:right">124</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Slutty Cannon</td>
+<td style="text-align:right">123</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Dragonfire</td>
+<td style="text-align:right">50 overlaps</td>
+<td style="text-align:right">5 overlaps</td>
+<td style="text-align:right">1 overlap</td>
+</tr>
+<tr>
+<td>Big Bonk splash</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Spicy Meatball</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Grandma’s Secret Tonic</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">1 on a crit</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>—</strong> means stacking cannot make one proc lethal here. Ice Cube and Snek hit the original target.</p>
+<h3>Calculation</h3>
+<p>The source hit gets the player’s Elite Damage multiplier when it hits an elite. The secondary effect copies the resulting damage. The receiving elite applies the player’s Elite Damage multiplier again. Under the equal-HP assumption, the secondary hit is lethal when:</p>
+<pre><code class="language-text">source HP fraction × item damage factor × Elite Damage² ≥ 1
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item or effect</th>
+<th style="text-align:right">Damage factor with n stacks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Big Bonk, direct hit</td>
+<td style="text-align:right">20 + 10 × (n − 1)</td>
+</tr>
+<tr>
+<td>Lightning Orb or Ice Cube</td>
+<td style="text-align:right">0.4 × n</td>
+</tr>
+<tr>
+<td>Snek burst</td>
+<td style="text-align:right">0.5 + 0.4 × n</td>
+</tr>
+<tr>
+<td>Slutty Cannon rocket</td>
+<td style="text-align:right">1 + 0.4 × n</td>
+</tr>
+<tr>
+<td>Dragonfire</td>
+<td style="text-align:right">1 per qualifying overlap in the same damage batch</td>
+</tr>
+<tr>
+<td>Big Bonk splash</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>Spicy Meatball</td>
+<td style="text-align:right">0.65</td>
+</tr>
+<tr>
+<td>Grandma’s Secret Tonic</td>
+<td style="text-align:right">0.5 on an eligible crit</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>At <strong>3.33×</strong>, the original Doll hit is <strong>99.9% HP</strong> and the original protected-target Joe hit is <strong>6.66% HP</strong>. For Joe plus Snek, the threshold is <strong>11 stacks at 3.33×</strong> and <strong>10 at exactly 3⅓×</strong> under ideal arithmetic.</li>
+<li>At <strong>50×</strong>, the original Doll and protected-target Joe hits already meet the one-shot threshold. The item counts in those columns still describe secondary hit strength.</li>
+<li>One Dragonfire unlocks the proc. More Dragonfire raises its proc chance. The overlap counts describe field hits in one damage batch, subject to the shared field pool and the field supplying the batch’s damage. Fifty overlaps is a theoretical threshold.</li>
+<li>Proc odds, defenses, damage rounding, and target availability can change live outcomes.</li>
+<li>Quin’s Mask filters its triggering damage sources and excludes Doll and Joe. Overpowered Lamp adds proc attempts and can help create overlaps. It leaves each individual proc’s damage factor unchanged.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
